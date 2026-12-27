@@ -7,18 +7,16 @@ function gri(sursa,zona){
   const g=c.getContext("2d");g.imageSmoothingQuality="high";
   g.drawImage(sursa,Math.round(sursa.width*zona.x),Math.round(sursa.height*zona.y),sw,sh,m,m,c.width-2*m,c.height-2*m);
   const W=c.width-2*m,H=c.height-2*m,d=g.getImageData(m,m,W,H).data,v=new Uint8ClampedArray(W*H);
-  // pe fond colorat (roșu Coca-Cola) canalul verde sau albastru desparte mai bine albul de fond
-  const s=[0,0,0],q=[0,0,0];
-  for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++){s[j]+=d[i+j];q[j]+=d[i+j]*d[i+j]}
-  const vari=s.map((x,j)=>q[j]/(W*H)-(x/(W*H))**2),canal=vari.indexOf(Math.max(...vari));
-  for(let i=0;i<v.length;i++)v[i]=d[i*4+canal];
+  // luminozitatea percepută: galbenul rămâne deschis, roșul și albastrul închise
+  for(let i=0;i<v.length;i++)v[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
   return {v,W,H,m};
 }
 function panza({v,W,H,m},fn){
   const c=document.createElement("canvas");c.width=W+2*m;c.height=H+2*m;
   const g=c.getContext("2d"),img=g.createImageData(W,H);
   for(let i=0;i<v.length;i++){const x=fn(i);img.data[4*i]=img.data[4*i+1]=img.data[4*i+2]=x;img.data[4*i+3]=255}
-  g.fillStyle=fn(0)>127?"#fff":"#000";g.fillRect(0,0,c.width,c.height);g.putImageData(img,m,m);return c;
+  let med=0,n=0;for(let i=0;i<v.length;i+=997){med+=fn(i);n++}
+  g.fillStyle=med/n>127?"#fff":"#000";g.fillRect(0,0,c.width,c.height);g.putImageData(img,m,m);return c;
 }
 /* alb-negru cu prag local: rezistă la umbre și reflexii */
 function local({v,W,H},invers){

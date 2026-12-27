@@ -106,7 +106,7 @@ const DB=[
 ["E1404 E1412 E1414 E1420 E1422 E1442 E1450","amidon modificat|amidon acetilat",0,"Îngroșător","","",AD],
 ["E1520","propilenglicol",1,"Solvent pentru arome","Sigur în cantități mici.","",AD],
 // zaharuri, grăsimi, sare
-["","zahar|zahar brun|zahar din trestie|zaharoza|zahar invertit|sirop de zahar invertit",1,"Zahăr adăugat","Crește glicemia; în exces îngrașă.","Obezitate, diabet tip 2, carii","Dovedit. OMS: sub 10% din energia zilnică.","z"],
+["","zahar|zahir|zahdr|zahar brun|zahar din trestie|zaharoza|zahar invertit|sirop de zahar invertit",1,"Zahăr adăugat","Crește glicemia; în exces îngrașă.","Obezitate, diabet tip 2, carii","Dovedit. OMS: sub 10% din energia zilnică.","z"],
 ["","sirop de glucoza|sirop de glucoza-fructoza|sirop de fructoza|sirop de porumb|glucoza|dextroza|fructoza|maltodextrina|sirop de orez|sirop de agave",1,"Zahăr sau carbohidrat rapid adăugat","Crește rapid glicemia sau încarcă ficatul.","Diabet tip 2, ficat gras, obezitate","Dovedit la consum mare.","z"],
 ["","miere|concentrat de suc de mere|suc concentrat",1,"Îndulcitor natural, tot zahăr","Crește glicemia.","Carii, diabet (agravare)","Dovedit.","z"],
 ["","grasime vegetala hidrogenata|ulei hidrogenat|grasime partial hidrogenata|ulei partial hidrogenat|grasimi hidrogenate|grasime hidrogenata",2,"Grăsime hidrogenată (posibile grăsimi trans)","Crește colesterolul rău.","Boli de inimă, AVC","Dovedit pentru grăsimile trans."],
