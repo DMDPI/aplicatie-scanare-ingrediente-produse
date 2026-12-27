@@ -76,52 +76,61 @@ function rotit(sursa,sferturi){
 }
 function zonaRotita(z,sferturi){for(let i=0;i<sferturi;i++)z={x:1-z.y-z.h,y:z.x,w:z.h,h:z.w};return z}
 $("rotate").onclick=()=>{poza=rotit(poza,1);zona={x:0,y:0,w:1,h:1};deseneaza()};
-/* întoarce singur poza: încearcă pozițiile până găsește text care se leagă */
-async function orienteaza(pe){
-  let best=null;
-  for(const [n,sferturi] of [0,3,1,2].entries()){
-    const img=rotit(poza,sferturi),z=zonaRotita(zona,sferturi);
-    pe(n+1);
-    const c=variante(img,z)[0](),{data}=await worker.recognize(c);
-    const cuvinte=data.words.filter(w=>w.confidence>70&&/^\p{L}{4,}/u.test(w.text)).length;
-    const gasit=/ngredient/i.test(data.text);
-    const punctaj=cuvinte+(gasit?1000:0);
-    if(!best||punctaj>best.punctaj) best={img,z,c,data,punctaj,sferturi};
-    if(gasit||cuvinte>=12) break;
+/* orientarea se află pe o bucată din mijloc: de câteva ori mai rapid decât pe toată poza */
+async function orienteaza(){
+  let best={s:0,n:-1};
+  for(const s of [0,3,1,2]){
+    const z=zonaRotita(zona,s),mijloc={x:z.x+z.w*.25,y:z.y+z.h*.3,w:z.w*.5,h:z.h*.4};
+    const {data}=await worker.recognize(variante(rotit(poza,s),mijloc,1700)[0]());
+    const n=data.words.filter(w=>w.confidence>70&&/^\p{L}{4,}/u.test(w.text)).length;
+    if(n>best.n) best={s,n};
+    if(n>=8) break;
   }
-  return best;
+  return best.s;
 }
+let anulat=false,ceas=null;
+function lock(v){["open","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
+$("stop").onclick=()=>{anulat=true;clearInterval(ceas);if(worker){worker.terminate();worker=null}lock(false);$("status").textContent="Oprit."};
 $("read").onclick=async()=>{
-  const lock=v=>["open","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);
-  lock(true);$("status").textContent="Pregătesc citirea…";
-  let pas=1;
+  anulat=false;lock(true);
+  let etapa="Pregătesc citirea";const t0=Date.now(),
+  scrie=()=>$("status").textContent=etapa+"… "+Math.round((Date.now()-t0)/1000)+" s";
+  scrie();ceas=setInterval(scrie,1000);
+  let best=null;
+  const citestePoza=async(c)=>{
+    const {data}=await worker.recognize(c);
+    const t=curata(data.text),p=scor(t,data.confidence),a=analizeaza(t,[]);
+    if(!best||p>best.p){best={t,p,c:data.confidence,n:a.ing.length};if(a.ing.length>=2){$("text").value=t}} // textul apare imediat
+    return {data,bun:a.ing.length>=6&&a.necunoscute.length<=3};
+  };
   try{
     if(!worker){
       const base=new URL("lib/",location.href).href;
-      worker=await Tesseract.createWorker(["ron","eng"],1,{workerPath:base+"worker.min.js",corePath:base.slice(0,-1),langPath:base.slice(0,-1),
-        logger:m=>{if(m.status==="recognizing text")$("status").textContent="Citesc… încercarea "+pas+", "+Math.round(m.progress*100)+"%"}});
+      worker=await Tesseract.createWorker("ron",1,{workerPath:base+"worker.min.js",corePath:base.slice(0,-1),langPath:base.slice(0,-1)});
     }
-    const o=await orienteaza(n=>{pas=n});
-    const alesDeTine=zona.w<1||zona.h<1;
-    poza=o.img;zona=o.z;
-    let best=null,z=zona;
-    const lista=gasesteLista(o.data.lines,o.c.width,o.c.height);
-    if(!alesDeTine&&lista){z=zona=lista} // lista găsită automat
-    else{const t=curata(o.data.text);best={t,p:scor(t,o.data.confidence),c:o.data.confidence}}
-    deseneaza();pas++;
-    for(const fa of variante(poza,z)){
-      const {data}=await worker.recognize(fa());
-      const t=curata(data.text),p=scor(t,data.confidence);
-      if(!best||p>best.p) best={t,p,c:data.confidence};
-      const a=analizeaza(t,[]);if(data.confidence>75&&a.ing.length>=6&&a.necunoscute.length<=2) break; // destul de bine, nu mai pierdem timp
-      pas++;
+    etapa="Văd cum e întoarsă poza";
+    const s=await orienteaza();
+    if(s){zona=zonaRotita(zona,s);poza=rotit(poza,s);deseneaza()}
+    etapa="Caut lista de ingrediente";
+    const aleasa=zona.w<1||zona.h<1;
+    const c=variante(poza,zona,2200)[0]();
+    let r=await citestePoza(c);
+    const lista=!aleasa&&gasesteLista(r.data.lines,c.width,c.height);
+    if(lista){zona=lista;deseneaza()}
+    if(!r.bun||lista){ // lista găsită se recitește mărită
+      etapa="Citesc lista";
+      const v=variante(poza,zona,2600);
+      if(lista||aleasa) r=await citestePoza(v[0]());
+      if(!r.bun) await citestePoza(v[1]());
     }
-    const slab=best.c<60&&analizeaza(best.t,[]).ing.length<2;
+    const slab=!best||(best.c<60&&best.n<2);
     $("text").value=slab?"":best.t;
-    $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul, alege doar zona ei și rotește poza dacă textul e culcat.":"Verifică textul, apoi apasă Analizează.";
+    $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul și încearcă din nou.":"Gata în "+Math.round((Date.now()-t0)/1000)+" s. Verifică textul, apoi apasă Analizează.";
     if(!slab)$("text").scrollIntoView({behavior:"smooth",block:"center"});
-  }catch(e){worker=null;$("status").textContent="Nu am putut citi poza. Încearcă din nou."}
-  lock(false);
+  }catch(e){
+    if(!anulat){if(worker){worker.terminate();worker=null}$("status").textContent="Nu am putut citi poza. Încearcă din nou."}
+  }
+  if(!anulat){clearInterval(ceas);lock(false)}
 };
 $("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null};
 
@@ -168,6 +177,8 @@ $("go").onclick=()=>{
 drawHistory();
 
 if("serviceWorker" in navigator){
+  // când sosește o versiune nouă, se încarcă singură (dacă nu ai o poză deschisă)
+  if(navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!poza&&!$("text").value)location.reload()});
   navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready)
     .then(()=>$("net").textContent="Gata de folosit și fără internet.")
     .catch(()=>$("net").textContent="Nu am putut salva aplicația pentru folosire fără internet.");

@@ -13,4 +13,4 @@ Când schimbi un fișier, mărește versiunea `V` din `sw.js`, ca telefoanele s�
 Prima variantă, care folosește Claude pentru analiză și rulează doar ca artifact în claude.ai.
 
 ## Biblioteci incluse în `lib/`
-[tesseract.js](https://github.com/naptha/tesseract.js) și tesseract.js-core 5.1.1, plus datele de limbă `ron` și `eng` din `@tesseract.js-data` (licență Apache 2.0).
+[tesseract.js](https://github.com/naptha/tesseract.js) și tesseract.js-core 5.1.1, plus datele de limbă `ron` din `@tesseract.js-data` (licență Apache 2.0).

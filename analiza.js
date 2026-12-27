@@ -34,7 +34,7 @@ function aproape(seg,index){
   const w=seg.split(" ");let best=null,dmin=9,dublu=false;
   for(const [n,o] of index){
     if(n.length<7) continue;
-    const k=n.split(" ").length,max=n.length>=12?2:1;
+    const k=n.split(" ").length,max=n.length>=18?3:n.length>=12?2:1;
     for(let i=0;i+k<=w.length;i++){
       const s=w.slice(i,i+k).join(" ");
       if(/^ne/.test(s)!==/^ne/.test(n)) continue;
