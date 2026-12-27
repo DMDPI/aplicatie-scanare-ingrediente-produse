@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6b4f">
+<title>Scaner de ingrediente</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#14231c;--mute:#566a60;--line:#d5ded9;--accent:#0f6b4f;--on:#fff;--ok:#1d7a45;--okbg:#e1f2e7;--warn:#8a5a00;--warnbg:#fbefd2;--bad:#b3261e;--badbg:#fbe3e1}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1612;--card:#17221d;--ink:#e7efea;--mute:#9db1a6;--line:#2c3b33;--accent:#4fc99c;--on:#06231a;--ok:#70d69a;--okbg:#173524;--warn:#f0c264;--warnbg:#3a2e12;--bad:#ff948c;--badbg:#421c1a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 48px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{margin:0;line-height:1.2}h1{font-size:27px}h2{font-size:21px}h3{font-size:17px}p{margin:0}.mute{color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+button,.pick{font:600 17px system-ui,sans-serif;min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}button:disabled{opacity:.5}
+.pick{display:flex;align-items:center;justify-content:center;position:relative}.pick input{position:absolute;inset:0;opacity:0;width:100%}
+.pick:focus-within,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+textarea{width:100%;min-height:130px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+summary{cursor:pointer;font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-top:8px}.checks label{display:flex;gap:8px;align-items:center;min-height:40px}.checks input{width:20px;height:20px;flex:none}
+.verdict{border-left:8px solid var(--c);background:var(--cb)}.big{font-size:25px;font-weight:700;color:var(--c)}
+.sigur{--c:var(--ok);--cb:var(--okbg)}.atentie{--c:var(--warn);--cb:var(--warnbg)}.periculos{--c:var(--bad);--cb:var(--badbg)}.nestiut{--c:var(--mute);--cb:var(--card)}
+.ing{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:10px 12px}
+.ing summary{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.tag{flex:none;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--cb);color:var(--c)}
+dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0}
+.stack{display:flex;flex-direction:column;gap:8px}.hist{display:flex;gap:8px}.hist .open{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Scaner de ingrediente</h1><p class="mute" id="net">Se pregătește pentru folosire fără internet…</p></header>
+<section class="card">
+<div class="row">
+<label class="pick primary">Fotografiază eticheta<input id="cam" type="file" accept="image/*" capture="environment"></label>
+<label class="pick">Alege din galerie<input id="gal" type="file" accept="image/*"></label>
+</div>
+<label class="mute" for="tip">Ce fel de produs este?</label>
+<select id="tip" style="font:16px system-ui;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><option value="">Detectează automat</option><option value="aliment">Mâncare, băutură, dulciuri</option><option value="cosmetic">Cosmetic sau igienă</option><option value="detergent">Detergent sau curățenie</option></select>
+<p id="status" role="status"></p>
+<label for="text" class="mute">Textul citit. Corectează greșelile înainte de analiză, sau scrie tu ingredientele.</label>
+<textarea id="text" placeholder="Ex.: apă, zahăr, E330, E211…"></textarea>
+<div class="row"><button class="primary" id="go">Analizează produsul</button><button id="clear">Golește</button></div>
+<input id="nume" aria-label="Numele produsului" placeholder="Numele produsului (opțional)" style="font:16px system-ui;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+<details><summary>Despre mine</summary><div class="checks" id="checks"></div></details>
+</section>
+<div id="result" class="stack" hidden></div>
+<section class="stack"><h2>Produsele tale</h2><p class="mute" id="histnote">Aici apar produsele scanate.</p><div id="history" class="stack"></div></section>
+<p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și nu știe cantitățile. Citirea de pe poză poate greși. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
+</main>
+<script src="lib/tesseract.min.js"></script>
+<script src="db.js"></script>
+<script src="db2.js"></script>
+<script src="analiza.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
