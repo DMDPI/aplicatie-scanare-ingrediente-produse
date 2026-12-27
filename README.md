@@ -1,0 +1,1 @@
+# aplicatie-scanare-ingrediente-produse
