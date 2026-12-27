@@ -90,7 +90,7 @@ function analizeaza(text,profil,tip){
   const motive=[];
   if(interzis) motive.push("Conține un alergen pe care l-ai bifat.");
   if(rele.length) motive.push("De evitat: "+rele.map(i=>i.afisat+(i.boli?" ("+i.boli+")":"")).join("; ")+".");
-  if(medii.length) motive.push("De consumat cu moderație: "+medii.map(i=>i.afisat).join(", ")+".");
+  if(medii.length) motive.push((tip==="aliment"?"De consumat cu moderație: ":"De folosit cu atenție: ")+medii.map(i=>i.afisat).join(", ")+".");
   if(!rele.length&&!medii.length&&ing.length) motive.push("Nu am găsit ingrediente problematice între cele recunoscute.");
   if(necunoscute.length) motive.push(necunoscute.length+" ingrediente nu sunt în baza de date, deci nu le-am judecat.");
   return {tip,verdict,nota:verdict==="nestiut"?null:interzis?0:nota,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
