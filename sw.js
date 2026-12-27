@@ -1,4 +1,4 @@
-const V="scaner-v8";
+const V="scaner-v9";
 const F=["./","index.html","app.js","db.js","db2.js","analiza.js","ocr.js","manifest.webmanifest","icon-192.png","icon-512.png",
 "lib/tesseract.min.js","lib/worker.min.js","lib/tesseract-core-simd-lstm.wasm.js","lib/tesseract-core-lstm.wasm.js","lib/ron.traineddata.gz","lib/eng.traineddata.gz"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
