@@ -23,6 +23,29 @@ function ghiceste(text){
   return "aliment";
 }
 
+/* distanța dintre două cuvinte: câte litere trebuie schimbate */
+function distanta(a,b){
+  let r=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){let d=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(t+1,r[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}
+  return r[b.length];
+}
+/* nume citit cu mici greșeli; dacă se potrivesc la fel de bine două substanțe diferite, nu ghicim */
+function aproape(seg,index){
+  const w=seg.split(" ");let best=null,dmin=9,dublu=false;
+  for(const [n,o] of index){
+    if(n.length<7) continue;
+    const k=n.split(" ").length,max=n.length>=12?2:1;
+    for(let i=0;i+k<=w.length;i++){
+      const s=w.slice(i,i+k).join(" ");
+      if(/^ne/.test(s)!==/^ne/.test(n)) continue;
+      const d=distanta(s,n);
+      if(d>max) continue;
+      if(d<dmin){dmin=d;best=[n,o];dublu=false}else if(d===dmin&&o!==best[1]) dublu=true;
+    }
+  }
+  return dublu?null:best;
+}
+
 function analizeaza(text,profil,tip){
   tip=SETURI[tip]?tip:ghiceste(text);
   const {index:INDEX,codes:CODES}=SETURI[tip];
@@ -30,6 +53,7 @@ function analizeaza(text,profil,tip){
   const start=t.search(/(ingrediente?|ingredients|inci|compozitie)\s*:/);
   if(start>=0) t=t.slice(start).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de/)[0];
+  t=t.split(/(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
   const parts=t.split(/poate contine|produs intr-o (?:unitate|fabrica)/);
   const main=parts[0].replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,"$1").replace(/\//g," ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
   const urme=parts.slice(1).join(" ");
@@ -51,9 +75,10 @@ function analizeaza(text,profil,tip){
       const k=" "+n+" ";
       if(rest.includes(k)){add(o,n);hit=true;rest=rest.split(k).join(" ")}
     }
+    if(!hit){const a=aproape(seg,INDEX);if(a){add(a[1],a[0]);hit=true}}
     // categorii ("conservant", "colorant") fără nume nu sunt ingrediente
-    const left=rest.replace(/\b(conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
-    if(!hit && left.length>2) necunoscute.push(seg);
+    const left=rest.replace(/\b(conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
+    if(!hit && left.length>2 && !/^agent/.test(seg)) necunoscute.push(seg);
     pos++;
   }
   // diacriticele numelor vin din rândul bazei de date
@@ -83,7 +108,9 @@ function analizeaza(text,profil,tip){
   }
 
   const total=ing.length+necunoscute.length;
-  let verdict=interzis||rele.length||nota<45?"periculos":nota<80||pentruTine.length?"atentie":"sigur";
+  // fără niciun ingredient de evitat, verdictul nu trece de "cu moderație"
+  if(!rele.length) nota=Math.max(nota,45);
+  let verdict=interzis||rele.length?"periculos":nota<80||pentruTine.length?"atentie":"sigur";
   // nu spunem "sigur" dacă prea mult din listă nu e cunoscut
   if(verdict!=="periculos"&&(!ing.length||necunoscute.length/total>0.25)) verdict="nestiut";
 

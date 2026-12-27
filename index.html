@@ -31,14 +31,18 @@ summary{cursor:pointer;font-weight:600}
 .tag{flex:none;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--cb);color:var(--c)}
 dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0}
 .stack{display:flex;flex-direction:column;gap:8px}.hist{display:flex;gap:8px}.hist .open{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;overflow-wrap:anywhere}
+#camera{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));text-align:center}
+#video{flex:1;min-height:0;width:100%;object-fit:contain}
 </style>
 </head>
 <body>
+<div id="camera" hidden><video id="video" playsinline muted></video><p>Ține telefonul drept, cât mai aproape de listă, fără reflexii.</p><div class="row"><button class="primary" id="shot">Fă poza</button><button id="close">Închide</button></div></div>
 <main>
 <header><h1>Scaner de ingrediente</h1><p class="mute" id="net">Se pregătește pentru folosire fără internet…</p></header>
 <section class="card">
 <div class="row">
-<label class="pick primary">Fotografiază eticheta<input id="cam" type="file" accept="image/*" capture="environment"></label>
+<button class="primary" id="open">Fotografiază eticheta</button>
+<label class="pick" id="native" hidden>Camera telefonului<input id="cam" type="file" accept="image/*" capture="environment"></label>
 <label class="pick">Alege din galerie<input id="gal" type="file" accept="image/*"></label>
 </div>
 <div id="crop" class="stack" hidden><canvas id="preview" aria-label="Poza etichetei. Trage un dreptunghi peste ingrediente." style="display:block;max-width:100%;max-height:65vh;margin:0 auto;touch-action:none;border-radius:10px"></canvas><div class="row"><button class="primary" id="read">Citește</button><button id="rotate">Rotește</button></div></div>

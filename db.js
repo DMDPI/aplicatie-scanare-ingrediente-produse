@@ -110,7 +110,7 @@ const DB=[
 ["","sirop de glucoza|sirop de glucoza-fructoza|sirop de fructoza|sirop de porumb|glucoza|dextroza|fructoza|maltodextrina|sirop de orez|sirop de agave",1,"Zahăr sau carbohidrat rapid adăugat","Crește rapid glicemia sau încarcă ficatul.","Diabet tip 2, ficat gras, obezitate","Dovedit la consum mare.","z"],
 ["","miere|concentrat de suc de mere|suc concentrat",1,"Îndulcitor natural, tot zahăr","Crește glicemia.","Carii, diabet (agravare)","Dovedit.","z"],
 ["","grasime vegetala hidrogenata|ulei hidrogenat|grasime partial hidrogenata|ulei partial hidrogenat|grasimi hidrogenate|grasime hidrogenata",2,"Grăsime hidrogenată (posibile grăsimi trans)","Crește colesterolul rău.","Boli de inimă, AVC","Dovedit pentru grăsimile trans."],
-["","ulei de palmier|grasime de palmier|ulei de palm|grasime de cocos|ulei de cocos|grasime vegetala",1,"Grăsime bogată în acizi grași saturați","Crește colesterolul.","Boli cardiovasculare","Dovedit pentru excesul de grăsimi saturate."],
+["","ulei de palmier|grasime vegetala de palmier|palmier|grasime de palmier|ulei de palm|grasime de cocos|ulei de cocos|grasime vegetala",1,"Grăsime bogată în acizi grași saturați","Crește colesterolul.","Boli cardiovasculare","Dovedit pentru excesul de grăsimi saturate."],
 ["","sare|sare iodata|clorura de sodiu",1,"Sare","În exces crește tensiunea.","Hipertensiune, AVC, boli de rinichi","Dovedit. OMS: sub 5 g pe zi.","s"],
 ["","aroma de fum|arome de fum",1,"Aromă de afumare","Unele arome de fum pot afecta ADN-ul.","Risc de cancer neexclus","UE retrage treptat mai multe arome de fum."],
 ["","arome|aroma|arome naturale|aroma naturala|aromatizant|aromatizanti",0,"Arome (compoziția nu e declarată)","","",AD],
@@ -119,7 +119,7 @@ const DB=[
 ["","chinina",1,"Aromă amară","De evitat în sarcină.","",AD,"p"],
 ["","alcool|alcool etilic|vin|rom|lichior",2,"Alcool","Afectează ficatul și creierul.","Cancer, ciroză, dependență","Dovedit (IARC grupa 1).","p"],
 // alergeni și ingrediente de bază
-["","faina de grau|grau|gluten|faina de secara|secara|orz|malt|extract de malt|ovaz|fulgi de ovaz|spelta|gris|faina alba",0,"Cereală cu gluten","Probleme doar la intoleranți sau alergici.","Boala celiacă, alergie la grâu",ALGD,"gluten"],
+["","faina de grau|faina alba de grau|grau|gluten|faina de secara|secara|orz|malt|extract de malt|ovaz|fulgi de ovaz|spelta|gris|faina alba",0,"Cereală cu gluten","Probleme doar la intoleranți sau alergici.","Boala celiacă, alergie la grâu",ALGD,"gluten"],
 ["","lapte|lapte praf|lapte integral|lapte degresat|smantana|unt|zer|zer praf|pudra de zer|lactoza|cazeina|cazeinat|frisca|branza|iaurt|cas|proteine din lapte",0,"Lactate","Balonare la intoleranții la lactoză.","Alergie la proteina din lapte",ALGD,"lapte"],
 ["","ou|oua|galbenus|albus|praf de ou|melanj",0,"Ou",ALG,"Alergie la ou",ALGD,"ou"],
 ["","soia|faina de soia|proteine din soia|lecitina din soia|sos de soia",0,"Soia",ALG,"Alergie la soia",ALGD,"soia"],

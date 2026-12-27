@@ -27,15 +27,36 @@ async function alege(input){
   const file=input.files[0];input.value="";if(!file)return;
   try{
     const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});
-    const k=Math.min(1,2600/Math.max(bmp.width,bmp.height));
+    const k=Math.min(1,3000/Math.max(bmp.width,bmp.height));
     poza=document.createElement("canvas");poza.width=Math.round(bmp.width*k);poza.height=Math.round(bmp.height*k);
     poza.getContext("2d").drawImage(bmp,0,0,poza.width,poza.height);
   }catch(e){$("status").textContent="Nu pot deschide poza. Alege alta.";return}
+  pregatit();
+}
+function pregatit(){
   zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value="";$("result").hidden=true;
-  $("status").textContent="Trage cu degetul un dreptunghi doar peste lista de ingrediente, apoi apasă Citește.";
+  $("status").textContent="Apasă Citește. Dacă nu găsește lista, trage cu degetul un dreptunghi peste ea.";
   $("crop").scrollIntoView({behavior:"smooth"});
 }
 $("cam").onchange=e=>alege(e.target);
+
+/* camera în aplicație: nu deschide altă aplicație, deci telefonul nu rămâne fără memorie */
+let flux=null;
+function inchideCamera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
+$("open").onclick=async()=>{
+  if(worker){worker.terminate();worker=null} // eliberează memoria
+  try{
+    flux=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}}});
+    $("video").srcObject=flux;$("camera").hidden=false;await $("video").play();
+  }catch(e){inchideCamera();$("status").textContent="Nu am acces la cameră. Permite accesul sau alege o poză din galerie.";$("native").hidden=false}
+};
+$("close").onclick=inchideCamera;
+$("shot").onclick=()=>{
+  const v=$("video");if(!v.videoWidth)return;
+  poza=document.createElement("canvas");poza.width=v.videoWidth;poza.height=v.videoHeight;
+  poza.getContext("2d").drawImage(v,0,0);inchideCamera();pregatit();
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)inchideCamera()});
 $("gal").onchange=e=>alege(e.target);
 
 let start=null;
@@ -54,7 +75,7 @@ $("rotate").onclick=()=>{
   poza=c;zona={x:0,y:0,w:1,h:1};deseneaza();
 };
 $("read").onclick=async()=>{
-  const lock=v=>["cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);
+  const lock=v=>["open","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);
   lock(true);$("status").textContent="Pregătesc citirea…";
   let pas=1;
   try{
@@ -63,10 +84,16 @@ $("read").onclick=async()=>{
       worker=await Tesseract.createWorker(["ron","eng"],1,{workerPath:base+"worker.min.js",corePath:base.slice(0,-1),langPath:base.slice(0,-1),
         logger:m=>{if(m.status==="recognizing text")$("status").textContent="Citesc… încercarea "+pas+", "+Math.round(m.progress*100)+"%"}});
     }
-    let best=null;
-    for(const fa of variante(poza,zona)){
+    let best=null,z=zona;
+    if(z.w===1&&z.h===1){ // utilizatorul n-a ales zona: o căutăm noi
+      const c=variante(poza,z)[0](),{data}=await worker.recognize(c);
+      z=gasesteLista(data.lines,c.width,c.height)||z;
+      if(z!==zona){zona=z;deseneaza()}else{const t=data.text.trim();best={t,p:scor(t,data.confidence),c:data.confidence}}
+      pas++;
+    }
+    for(const fa of variante(poza,z)){
       const {data}=await worker.recognize(fa());
-      const t=data.text.trim(),p=scor(t,data.confidence);
+      const t=curata(data.text),p=scor(t,data.confidence);
       if(!best||p>best.p) best={t,p,c:data.confidence};
       if(data.confidence>88&&p>200&&!analizeaza(t,[]).necunoscute.length) break;
       pas++;
