@@ -19,29 +19,26 @@ function panza({v,W,H,m},fn){
   g.fillStyle="rgb("+[0,0,0].map(()=>Math.round(med/n))+")"; // margine cam cât fondul
   g.fillRect(0,0,c.width,c.height);g.putImageData(img,m,m);return c;
 }
-/* alb-negru cu prag local: rezistă la umbre și reflexii */
-function local({v,W,H},invers){
-  const S=new Float64Array((W+1)*(H+1)),r=18,out=new Uint8ClampedArray(W*H);
+/* media din jurul fiecărui punct: fondul local, indiferent de gradient, umbre sau reflexii */
+function fond({v,W,H},r){
+  const S=new Float64Array((W+1)*(H+1)),out=new Float32Array(W*H);
   for(let y=0;y<H;y++){let rand=0;for(let x=0;x<W;x++){rand+=v[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+rand}}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const a=Math.max(0,x-r),b=Math.min(W,x+r+1),c=Math.max(0,y-r),e=Math.min(H,y+r+1);
-    const med=(S[e*(W+1)+b]-S[c*(W+1)+b]-S[e*(W+1)+a]+S[c*(W+1)+a])/((b-a)*(e-c));
-    const p=v[y*W+x];
-    out[y*W+x]=(invers?p>med+14:p<med-14)?0:255;
+    out[y*W+x]=(S[e*(W+1)+b]-S[c*(W+1)+b]-S[e*(W+1)+a]+S[c*(W+1)+a])/((b-a)*(e-c));
   }
   return out;
 }
 /* mai multe variante ale aceleiași zone; se păstrează cea citită cel mai bine */
 function variante(sursa,zona,max=2200){
-  const g=gri(sursa,zona,max);
-  let s=0;for(const x of g.v)s+=x;
-  const inchis=s/g.v.length<128;
-  const a=local(g,inchis),b=local(g,!inchis);
-  // fondul devine alb și literele negre; altfel motorul poate vedea tot ambalajul ca negru
-  const hist=new Array(256).fill(0);for(const x of g.v)hist[inchis?255-x:x]++;
-  const prag=f=>{let n=0,i=0;while(i<255&&(n+=hist[i])<f*g.v.length)i++;return i};
-  const jos=prag(.02),sus=Math.max(jos+40,prag(.6)),k=255/(sus-jos);
-  return [()=>panza(g,i=>Math.max(0,Math.min(255,((inchis?255-g.v[i]:g.v[i])-jos)*k))),()=>panza(g,i=>a[i]),()=>panza(g,i=>b[i]),()=>panza(g,i=>inchis?g.v[i]:255-g.v[i])];
+  const g=gri(sursa,zona,max),f=fond(g,18),n=g.v.length;
+  // literele sunt puține și contrastante: dacă abaterile mari sunt în sus, textul e deschis la culoare
+  let asim=0,s2=0;for(let i=0;i<n;i++){const d=g.v[i]-f[i];asim+=d*d*d;s2+=d*d}
+  const deschis=asim>0,sigma=Math.sqrt(s2/n)||1,k=255/Math.max(30,2.2*sigma);
+  const neted=sens=>i=>Math.max(0,Math.min(255,255-Math.max(0,sens*(g.v[i]-f[i])-4)*k)); // fond alb, litere negre
+  const prag=sens=>i=>sens*(g.v[i]-f[i])>14?0:255;
+  const s=deschis?1:-1;
+  return [()=>panza(g,neted(s)),()=>panza(g,prag(s)),()=>panza(g,i=>deschis?255-g.v[i]:g.v[i]),()=>panza(g,neted(-s))];
 }
 /* cât de credibil e un text: ingrediente cunoscute contează mult mai mult decât siguranța motorului */
 function scor(text,confidence){
@@ -49,7 +46,7 @@ function scor(text,confidence){
   return r.ing.length*40+confidence+(/ingredient/i.test(text)?60:0)-r.necunoscute.length*3;
 }
 
-const SFARSIT=/consum\w*\s+de\s+pref|se\s+(con[s5]um|p[ăaâ]str|[ăaâ]stra)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)|distribu|importator/i;
+const SFARSIT=/certificat|pentru\s+detalii|consum\w*\s+de\s+pref|se\s+(con[s5]um|p[ăaâ]str|[ăaâ]stra)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)|distribu|importator/i;
 /* caută în prima citire rândul cu "Ingrediente" și întoarce zona listei, ca fracțiuni din poză */
 function gasesteLista(lines,panzaL,panzaH){
   const m=30,i=lines.findIndex(l=>/[il1]ngredient|ngrediente/i.test(l.text));

@@ -101,7 +101,7 @@ $("read").onclick=async()=>{
     const {data}=await worker.recognize(c);
     const t=curata(data.text),p=scor(t,data.confidence),a=analizeaza(t,[]);
     if(!best||p>best.p){best={t,p,c:data.confidence,n:a.ing.length};if(a.ing.length>=2){$("text").value=t}} // textul apare imediat
-    return {data,bun:a.ing.length>=6&&a.necunoscute.length<=3};
+    return {data,bun:(a.ing.length>=6&&a.necunoscute.length<=3)||(data.confidence>80&&a.ing.length>0&&!a.necunoscute.length&&/ngredient/i.test(t))};
   };
   try{
     if(!worker){
@@ -123,7 +123,7 @@ $("read").onclick=async()=>{
       if(lista||aleasa) r=await citestePoza(v[0]());
       if(!r.bun) await citestePoza(v[1]());
     }
-    const slab=!best||(best.c<60&&best.n<2);
+    const slab=!best||(best.c<60&&best.n<2&&!(best.n&&/ngredient/i.test(best.t))); // unele produse au un singur ingredient
     $("text").value=slab?"":best.t;
     $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul și încearcă din nou.":"Gata în "+Math.round((Date.now()-t0)/1000)+" s. Verifică textul, apoi apasă Analizează.";
     if(!slab)$("text").scrollIntoView({behavior:"smooth",block:"center"});

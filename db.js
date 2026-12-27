@@ -132,6 +132,7 @@ const DB=[
 ["","mustar|seminte de mustar",0,"Muștar",ALG,"Alergie la muștar",ALGD,"mustar"],
 ["","telina",0,"Țelină",ALG,"Alergie la țelină",ALGD,"telina"],
 ["","lupin|faina de lupin",0,"Lupin",ALG,"Alergie la lupin",ALGD,"lupin"],
+["","cafea|cafea boabe|cafea arabica|cafea robusta|cafea solubila|cafea instant",0,"Cafea (conține cofeină, dacă nu e decofeinizată)","În cantități mari: insomnie, palpitații.","","EFSA: până la 400 mg cofeină pe zi la adulți sănătoși, 200 mg în sarcină.",""],
 ["","apa|apa minerala|apa carbogazoasa",0,"Apă","","",""],
 ["","faina de porumb|porumb|malai|orez|faina de orez|amidon|amidon de porumb|amidon din cartofi|cartofi|faina",0,"Sursă de amidon","","",""],
 ["","ulei de floarea soarelui|ulei de rapita|ulei de masline|ulei vegetal|uleiuri vegetale",0,"Ulei vegetal","Bogat în calorii.","",""],
