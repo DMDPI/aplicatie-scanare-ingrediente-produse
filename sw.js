@@ -1,4 +1,4 @@
-const V="scaner-v17";
+const V="scaner-v18";
 /* modelele de citire sunt mari: stau separat și se descarcă o singură dată, nu la fiecare versiune */
 const M="modele-v6";
 const F=["./","index.html","app.js","db.js","db2.js","analiza.js","nutriscore.js","ocr.js","manifest.webmanifest","icon-192.png","icon-512.png"];

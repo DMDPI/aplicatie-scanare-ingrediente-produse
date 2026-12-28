@@ -147,13 +147,22 @@ function randuri(texte){
 }
 /* tabelul: fiecare cifră se leagă de eticheta din stânga, aflată pe aceeași linie (cu tot cu înclinare) */
 function tabelar(texte){
-  const cifra=t=>/^\s*[<>]?\s*\d/.test(t.text),etichete=texte.filter(t=>!cifra(t)&&/\p{L}{3}/u.test(t.text)),linii=new Map();
-  for(const v of texte.filter(cifra)){
+  const cifra=t=>/^\s*[<>]?\s*\d/.test(t.text),etichete=texte.filter(t=>!cifra(t)&&/\p{L}{3}/u.test(t.text)),cifre=texte.filter(cifra),linii=new Map();
+  const abatereY=(l,v,p)=>Math.abs(v.y-l.y-p*(v.x-l.x))/(Math.min(l.h,v.h)*.6);
+  // înclinarea tabelului: cea la care cele mai multe cifre cad în dreptul unei etichete
+  // (cuvintele scurte au unghi nesigur, iar pe sticle rândurile se curbează)
+  let panta=0,maxim=-1;
+  for(let p=-.2;p<=.2001;p+=.005){
+    let s=0;
+    for(const v of cifre){let m=0;for(const l of etichete){const dx=v.x-l.x;if(dx>0&&dx<v.h*20) m=Math.max(m,Math.exp(-((abatereY(l,v,p)*2.5)**2)))}s+=m}
+    s-=Math.abs(p)*.01;
+    if(s>maxim){maxim=s;panta=p}
+  }
+  for(const v of cifre){
     let cea=null,scor=1e9;
     for(const l of etichete){
-      const dx=v.x-l.x;if(dx<=0) continue;
-      const h=Math.min(l.h,v.h)*.6,dy=Math.abs(v.y-(l.y+Math.tan(l.a)*dx))/h,gol=Math.max(0,v.x-v.w/2-(l.x+l.w/2))/h;
-      const s=dy+gol/60;
+      if(v.x<=l.x) continue;
+      const dy=abatereY(l,v,panta),gol=Math.max(0,v.x-v.w/2-(l.x+l.w/2))/(Math.min(l.h,v.h)*.6),s=dy+gol/60;
       if(dy<1&&s<scor){scor=s;cea=l}
     }
     if(cea) (linii.get(cea)||linii.set(cea,[]).get(cea)).push(v);
@@ -172,7 +181,8 @@ function lista(R){
     }
   }
   bucati.sort((a,b)=>a.c-b.c);
-  const start=bucati.find(c=>/ngredient/i.test(c.text));
+  // pe ambalajele rotunde începutul cuvântului poate fi ascuns ("…ente:")
+  const start=bucati.find(c=>/ngredient/i.test(c.text))||bucati.find(c=>/^\W*\p{L}{0,8}ente\s*:/iu.test(c.text));
   if(!start) return null;
   const h=start.h,alese=[start];let ult=start;
   for(const c of bucati){
@@ -186,6 +196,7 @@ function lista(R){
 }
 /* păstrează doar lista: de la "Ingrediente" până la instrucțiunile de păstrare */
 function curata(text){
+  text=text.replace(/(^|\n)\W*\p{L}{0,8}ente\s*:/u,"$1Ingrediente:"); // început ascuns după curbură
   const a=text.search(/[il1]ngrediente?\w*\s*[:;.]/i);
   let t=a>=0?text.slice(a):text;
   const b=t.search(SFARSIT);

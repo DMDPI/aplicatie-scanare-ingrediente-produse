@@ -51,7 +51,7 @@ function aproape(seg,index){
 function valori(text,perechi){
   const curat=x=>norm(x||"").replace(/(\d)\s*,\s*(\d)/g,"$1.$2");
   const t=curat(text),p=curat(perechi);
-  if(!/(medii|per|pe|la|pentru)\W{0,4}100|100\s*(g|ml|£)/.test(t)) return {};
+  if(!/(medii|per|pe|la|pentru)\W{0,4}100|100\s*(g|m[l1|]|£)/.test(t)) return {};
   const v={},intreg={};
   const NUME=[["gras","\\bgrasimi\\b"],["sat","satura\\w*"],["gluc","\\bglucide\\b"],["zah","zaharuri\\b"],["fibre","\\bfibre\\b"],["prot","\\bproteine\\b"],["sare","\\bsare\\b"]];
   for(const sursa of [p,t]) for(const [k,re] of NUME){
@@ -60,19 +60,20 @@ function valori(text,perechi){
     if(!m) continue;
     let x=m[1];
     if(!m[2]){ // fără "g": motorul îl citește adesea ca 8 sau 9 lipit de număr
-      if(!/\.\d+[89]$/.test(x)) continue;
-      x=x.slice(0,-1);
+      if(/\.\d+[89]$/.test(x)) x=x.slice(0,-1);
+      else if(/^0[69]$/.test(x)) x="0";
+      else if(sursa!==p) continue; // în rândurile de tabel cifra de lângă etichetă e sigură și fără "g"
     }
     if(+x<=100){v[k]=+x;intreg[k]=!x.includes(".")}
   }
   // energia: prima valoare din tabel; 8400 kJ / 2000 kcal e nota despre consumul de referință
   for(const sursa of [p,t]){
-    const kj=[...sursa.matchAll(/(\d{1,4}(?:\.\d)?)\s*k\s?j\b/g)].map(m=>+m[1]).find(x=>x!==8400&&x<=3900);
-    const kcal=[...sursa.matchAll(/(\d{1,3}(?:\.\d)?)\s*k\s?cal\b/g)].map(m=>+m[1]).find(x=>x<=900);
+    const kj=[...sursa.matchAll(/(\d{1,4}(?:\.\d)?)\s*k\s?j(?![a-z])/g)].map(m=>+m[1]).find(x=>x!==8400&&x<=3900);
+    const kcal=[...sursa.matchAll(/(\d{1,3}(?:\.\d)?)\s*k\s?cal(?![a-z])/g)].map(m=>+m[1]).find(x=>x<=900);
     if(v.kj==null&&kj!=null) v.kj=kj; else if(v.kj==null&&kcal!=null) v.kj=Math.round(kcal*4.184);
   }
   repara(v,intreg);
-  if(/100\s*ml\b/.test(t)&&!/100\s*g\b/.test(t)) v.bautura=true;
+  if(/100\s*m[l1|]/.test(t)&&!/100\s*g\b/.test(t)) v.bautura=true;
   return v;
 }
 /* o virgulă pierdută (2,7 citit 27) se vede din suma peste 100 g sau din energia care nu se potrivește */

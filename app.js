@@ -13,7 +13,7 @@ for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object
   l.append(c,el("span",null,v));$("checks").append(l);
 }
 
-let poza=null,zona={x:0,y:0,w:1,h:1},curent=null;
+let poza=null,zona={x:0,y:0,w:1,h:1},curent=null,adauga=false;
 const CHEI=["kj","gras","sat","gluc","zah","fibre","prot","sare"];
 function punValori(v){
   CHEI.forEach(k=>$("v_"+k).value=v[k]==null?"":String(v[k]).replace(".",","));
@@ -43,17 +43,23 @@ async function alege(input){
   pregatit();
 }
 function pregatit(){
-  punValori({});curent=null;
-  zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value="";$("result").hidden=true;
+  const pastrat=adauga?$("text").value:"";
+  if(!adauga){punValori({});curent=null}
+  zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value=pastrat;$("result").hidden=true;
   $("crop").scrollIntoView({behavior:"smooth"});
   $("read").onclick(); // citește și analizează singură
+}
+function altaPoza(){
+  adauga=true;
+  $("open").onclick();
 }
 $("cam").onchange=e=>alege(e.target);
 
 /* camera în aplicație: nu deschide altă aplicație, deci telefonul nu rămâne fără memorie */
 let flux=null;
 function inchideCamera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
-$("open").onclick=async()=>{
+$("open").onclick=async e=>{
+  if(e) adauga=false;
   try{
     flux=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}}});
     $("video").srcObject=flux;$("camera").hidden=false;await $("video").play();
@@ -67,6 +73,7 @@ $("shot").onclick=()=>{
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden)inchideCamera()});
 $("gal").onchange=e=>alege(e.target);
+$("gal").onclick=$("cam").onclick=e=>{if(e.isTrusted) adauga=false};
 
 let start=null;
 const punct=e=>{const r=$("preview").getBoundingClientRect(),f=v=>Math.max(0,Math.min(1,v));return [f((e.clientX-r.left)/r.width),f((e.clientY-r.top)/r.height)]};
@@ -96,9 +103,13 @@ $("read").onclick=async()=>{
     if(eu!==sesiune) return;
     if(rez.intoarsa){poza=rotit(poza,rez.intoarsa);zona={x:0,y:0,w:1,h:1};deseneaza()}
     const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n"),col=lista(R);
-    const text=curata(col||tot);
+    let text=curata(col||tot),v=valori(tot,tabelar(rez.texte));
+    if(adauga){
+      const veche=iauValori();v={...v,...veche,bautura:veche.bautura||v.bautura};
+      text=imbina($("text").value,col?text:"");adauga=false;
+    }
     $("text").value=text;
-    punValori(valori(tot,tabelar(rez.texte)));
+    punValori(v);
     if(text){
       lock(false);$("go").onclick();
       $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s."+(col?"":" N-am găsit cuvântul „Ingrediente”, deci verifică textul citit.");
@@ -133,6 +144,11 @@ function show(it){
   head.append(el("h2",null,it.nume),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
   if(r.nota!=null){const sc=el("p","scor");sc.append("Scor ",el("strong",null,String(r.nota))," din 100"+(r.orientativ?" (orientativ)":""));head.append(sc)}
   if(r.ns) head.append(cardNS(r.ns));
+  if(tip==="aliment"&&poza&&it===curent){
+    const b=el("button",null,"📷 Mai fă o poză la același produs");b.type="button";b.onclick=altaPoza;
+    if(r.necunoscute.length||!r.ing.length||(r.ns&&!r.ns.litera)) head.append(el("p","mute","La ambalaje rotunde sau cu tabelul pe altă față, mai fă o poză: le pun cap la cap."),b);
+    else head.append(b);
+  }
   head.append(el("p",null,r.explicatie||"Nu am recunoscut niciun ingredient. Verifică textul."));box.append(head);
   if(tip==="detergent") box.append(el("p","card","La orice detergent: ține-l departe de copii, nu-l înghiți și nu amesteca produse între ele."));
   const note=(t,x,cls)=>{const s=el("section","card "+cls);s.append(el("h3",null,t),el("p",null,x));box.append(s)};
@@ -161,6 +177,11 @@ function drawHistory(){
       items=items.filter(x=>x!==it);store("istoric",items);drawHistory();
     };
     row.append(open,del);return row}));
+}
+/* a doua poză a aceluiași produs: se păstrează lista mai completă și se adună cifrele din tabel */
+function imbina(vechi,nou){
+  const scor=t=>{if(!t)return -1e9;const r=analizeaza(t,[],$("tip").value);return r.ing.length*2-r.necunoscute.length};
+  return scor(nou)>scor(vechi)?nou:vechi;
 }
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
