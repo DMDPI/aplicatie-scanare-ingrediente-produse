@@ -78,3 +78,7 @@ DB_COS.push(
 ["", "lanolin|lanolina|lanolin alcohol", 1, "Grăsime din lână, emolient", "Poate provoca alergie de contact.", "Dermatită de contact", "Alergen de contact cunoscut.", ""],
 ["", "arachis hypogaea oil|peanut oil", 1, "Ulei de arahide", "Uleiul rafinat rar dă reacții; atenție dacă ai alergie la arahide.", "Alergie la arahide", "", "arahide"],
 ["", "juglans regia leaf extract|juglans regia|daucus carota extract|daucus carota sativa|daucus carota|beta-carotene|beta carotene|calendula officinalis flower extract", 0, "Extract sau pigment vegetal de îngrijire", "Rar, iritații la piele sensibilă.", "", "", ""]);
+DB_COS.push(
+["", "sodium coco-sulfate|sodium myreth sulfate|ammonium lauryl sulfate", 1, "Agent de spălare", "Poate usca sau irita pielea sensibilă.", "", "", ""],
+["", "sodium cocoamphoacetate|disodium cocoamphodiacetate|sodium lauroyl sarcosinate|sodium cocoyl glutamate|sodium lauroyl glutamate|caprylyl capryl glucoside|sodium cocoyl glycinate", 0, "Agent de spălare blând", "", "", "", ""],
+["", "sodium glycolate|sodium lactate|sodium salicylate|sodium gluconate", 0, "Regulator de aciditate sau agent tehnic", "", "", "", ""]);
