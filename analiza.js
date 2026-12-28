@@ -119,7 +119,12 @@ function analizeaza(text,profil,tip,nutritie){
 
   const found=new Map(),necunoscute=[];
   let pos=0;
-  const add=(o,label)=>{if(!found.has(o))found.set(o,{...o,afisat:frumos(label),pos:pos})};
+  const add=(o,label)=>{
+    const g=found.get(o);
+    if(!g) return found.set(o,{...o,afisat:frumos(label),pos:pos});
+    // la cosmetice și detergenți, fiecare nume din listă rămâne vizibil, chiar dacă explicația e comună
+    if(tip!=="aliment"&&!g.afisat.toLowerCase().includes(label)) g.afisat+=", "+frumos(label);
+  };
   for(let seg of main.split(/[,;:()\[\]{}•·|*]|\.(?=\s|$)| si (?=e\d)/)){
     seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/\s+/g," ").trim();
     if(seg.replace(/[^a-z]/g,"").length<2 && !/e\d{3}/.test(seg)) continue;

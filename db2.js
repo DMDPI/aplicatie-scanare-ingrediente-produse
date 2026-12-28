@@ -63,3 +63,14 @@ const DB_DET=[
 ["limonene|linalool|citronellol|geraniol|citral|coumarin|eugenol|hexyl cinnamal|benzyl salicylate",1,"Substanță parfumantă alergenă",ALP,"Dermatită de contact","UE obligă declararea ei.","parfum"],
 ["zeoliti|zeolites|carbonat de sodiu|sodium carbonate|silicat de sodiu|sodium silicate|acid citric|citric acid|sare|sodium chloride|apa|aqua|etanol|ethanol",0,"Ingredient ajutător obișnuit"]
 ].map(rand);
+/* completări INCI */
+DB_COS.push(
+["", "pinene|terpineol|linalyl acetate|geranyl acetate|acetyl cedrene|vanillin|camphor|methyl salicylate|rose ketones|tetramethyl acetyloctahydronaphthalenes|citrus limon peel oil|citrus aurantium dulcis peel oil|citrus aurantium peel oil|lavandula angustifolia oil|mentha piperita oil|eucalyptus globulus leaf oil|melaleuca alternifolia leaf oil|beta-caryophyllene|terpinolene|carvone|menthol", 1, "Substanță sau ulei parfumant, cu potențial alergen", "Poate provoca alergie de contact la persoanele sensibile.", "Dermatită de contact", "Regulamentul (UE) 2023/1545 a extins lista parfumurilor alergene care trebuie declarate.", ""],
+["", "c15-19 alkane|c13-14 isoparaffin|isododecane|coco-caprylate|c12-15 alkyl benzoate|ethylhexyl palmitate|dicaprylyl ether|dicaprylyl carbonate|octyldodecanol|amodimethicone", 0, "Emolient: face produsul să se întindă ușor", "", "", "", ""],
+["", "paraffin|cera microcristallina|polyethylene|hydrogenated castor oil|synthetic wax", 0, "Ceară sau agent de consistență", "", "", "", ""],
+["", "ricinus communis seed oil|theobroma cacao seed butter|glycine soja oil|persea gratissima oil|camellia sinensis leaf extract|rosmarinus officinalis leaf extract|bisabolol", 0, "Ulei sau extract vegetal de îngrijire", "Rar, iritații la piele sensibilă.", "", "", ""],
+["", "1,2-hexanediol|1.2-hexanediol", 0, "Umectant", "", "", "", ""],
+["", "isopropyl alcohol", 1, "Solvent (alcool)", "Poate usca pielea.", "", "", ""],
+["", "magnesium sulfate|kaolin|silica|potassium nitrate|acrylates c10-30 alkyl acrylate crosspolymer", 0, "Agent tehnic: consistență, absorbție sau reglare", "", "", "", ""],
+["", "butyl methoxydibenzoylmethane|ethylhexyl salicylate", 0, "Filtru UV", "Rar, sensibilizare.", "", "Filtre autorizate în UE în limite stabilite.", ""],
+["", "bht", 1, "Antioxidant sintetic", "Rar iritații; folosit în cantități mici.", "", "Comitetul științific al UE îl consideră sigur în limite stabilite.", ""]);
