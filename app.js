@@ -64,10 +64,11 @@ $("cam").onchange=e=>alege(e.target);
 
 /* camera în aplicație: nu deschide altă aplicație, deci telefonul nu rămâne fără memorie */
 let flux=null;
-function inchideCamera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
-let cerute=1,cadre=[];
+function inchideCamera(){modCod=false;if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
+let cerute=1,cadre=[],modCod=false;
 async function porneste_camera(n){
   cerute=n;cadre=[];
+  $("shot").hidden=!n;$("sfat").textContent=n?"Ține telefonul drept, cât mai aproape de listă, fără reflexii.":"Ține codul de bare în mijlocul imaginii. Se citește singur.";
   $("indiciu").textContent=n>1?"Poza 1 din 2: lista de ingrediente":"";
   try{
     flux=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}}});
@@ -75,6 +76,49 @@ async function porneste_camera(n){
   }catch(e){inchideCamera();$("status").textContent="Nu am acces la cameră. Permite accesul sau alege pozele din galerie.";$("native").hidden=false}
 }
 $("open").onclick=()=>{adauga=false;porneste_camera(1)};
+$("cod").onclick=async()=>{
+  adauga=false;
+  try{await pregatesteCititor()}catch(e){$("status").textContent="Nu pot porni cititorul de coduri. Scrie numărul de sub cod.";return}
+  await porneste_camera(0);
+  if(!flux) return;
+  modCod=true;
+  const v=$("video"),c=document.createElement("canvas");let ultim="";
+  while(modCod&&!$("camera").hidden){
+    if(v.videoWidth){
+      c.width=Math.min(1280,v.videoWidth);c.height=Math.round(v.videoHeight*c.width/v.videoWidth);
+      c.getContext("2d",{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
+      let cod=null;try{cod=await codDinPanza(c)}catch(e){}
+      // același număr de două ori la rând, ca să fie sigur citit corect
+      if(cod&&cod===ultim&&modCod){inchideCamera();if(navigator.vibrate)navigator.vibrate(80);$("numar").value=cod;cauta(cod);return}
+      if(cod) ultim=cod;
+    }
+    await new Promise(r=>setTimeout(r,150));
+  }
+};
+async function cauta(cod){
+  cod=String(cod).replace(/\D/g,"");
+  if(!codValid(cod)){$("status").textContent="Numărul codului de bare nu e corect. Verifică cifrele.";return}
+  $("status").textContent="Caut produsul "+cod+"…";
+  let p;
+  try{p=await cautaProdus(cod)}
+  catch(e){console.error(e);$("status").textContent="Nu pot ajunge la Open Food Facts. Verifică internetul sau fotografiază eticheta.";return}
+  if(!p){$("status").textContent="Produsul nu e în Open Food Facts. Fotografiază eticheta.";return}
+  poza=null;lot=[];curent=null;$("crop").hidden=true;
+  $("text").value=p.text;$("nume").value=p.nume;$("tip").value="aliment";punValori(p.valori);
+  const r=analizeaza(p.text||"-",profil,"aliment",iauValori());
+  if(!p.text){r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie=(p.altaLimba?"În baza de date ingredientele nu sunt în română.":"Baza de date nu are lista de ingrediente.")+" Fotografiază lista de pe ambalaj și o adaug la acest produs."}
+  if(p.litera) r.ns={litera:p.litera,off:true};
+  // alergenii declarați în baza de date se adună cu cei din listă
+  for(const [chei,unde] of [[p.alergeni,"alergeni"],[p.urme,"urme"]]) for(const a of chei){
+    const n=ALERGENI[a];if(n&&!r.alergeni.includes(n)&&!r[unde].includes(n)) r[unde].push(n);
+    if(unde==="alergeni"&&profil.includes(a)&&r.verdict!=="periculos"){r.verdict="periculos";r.pentruTine.push("NU consuma: conține "+ALERGENI[a].toLowerCase()+".");if(r.nota!=null) r.nota=0}
+  }
+  const it={at:Date.now(),nume:p.nume||"Produs "+cod,r,cod};
+  curent=it;show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();
+  $("status").textContent="Date din Open Food Facts, completate de voluntari: compară cu ambalajul.";
+  $("result").scrollIntoView({behavior:"smooth"});
+}
+$("cauta").onclick=()=>cauta($("numar").value);
 $("open2").onclick=()=>{adauga=false;porneste_camera(2)};
 $("close").onclick=inchideCamera;
 /* fotografia întreagă a senzorului e mai clară decât un cadru video; dacă telefonul nu o dă, luăm cadrul */
@@ -113,7 +157,7 @@ $("preview").onpointerup=$("preview").onpointercancel=()=>{
 };
 $("rotate").onclick=()=>{poza=rotit(poza,1);zona={x:0,y:0,w:1,h:1};deseneaza()};
 let anulat=false,ceas=null,sesiune=0;
-function lock(v){["open","open2","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
+function lock(v){["open","open2","cod","cauta","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
 $("stop").onclick=()=>{anulat=true;sesiune++;clearInterval(ceas);lock(false);$("status").textContent="Oprit."};
 $("read").onclick=async()=>{
   anulat=false;lock(true);const eu=++sesiune;
@@ -163,7 +207,7 @@ function cardNS(n){
   if(!n.litera){d.append(el("p","mute","Nu îl pot calcula: în poză nu se văd "+n.lipsa.join(", ")+" din tabelul nutrițional. Fă o poză în care se vede tot tabelul."));return d}
   const sc=el("div","ns-scara");for(const l of "ABCDE") sc.append(el("span","ns-"+l+(l===n.litera?" ales":""),l));
   sc.setAttribute("aria-label","Nutri-Score "+n.litera);d.append(sc);
-  const note=["calculat din tabel cu formula din 2023"];
+  const note=[n.off?"din baza de date Open Food Facts":"calculat din tabel cu formula din 2023"];
   if(n.puncte!=null) note.push(n.puncte+" puncte (mai puține e mai bine)");
   if(n.grasimeNuci) note.push("categoria grăsimi, nuci și semințe");
   if(n.bautura) note.push("categoria băuturi");
@@ -180,7 +224,7 @@ function show(it){
   head.append(el("h2",null,it.nume),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
   if(r.nota!=null){const sc=el("p","scor");sc.append("Scor ",el("strong",null,String(r.nota))," din 100"+(r.orientativ?" (orientativ)":""));head.append(sc)}
   if(r.ns) head.append(cardNS(r.ns));
-  if(tip==="aliment"&&poza&&it===curent){
+  if(tip==="aliment"&&(poza||it.cod)&&it===curent){
     const b=el("button",null,"📷 Mai fă o poză la același produs");b.type="button";b.onclick=altaPoza;
     if(r.necunoscute.length||!r.ing.length||(r.ns&&!r.ns.litera)) head.append(el("p","mute","La ambalaje rotunde sau cu tabelul pe altă față, mai fă o poză: le pun cap la cap."),b);
     else head.append(b);
@@ -222,8 +266,8 @@ function imbina(vechi,nou){
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
   const it={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r:analizeaza(t,profil,$("tip").value,iauValori())};
-  if(poza&&curent){it.nume=$("nume").value.trim()||curent.nume;items=items.filter(x=>x!==curent)}
-  curent=poza?it:null;
+  if(curent){it.nume=$("nume").value.trim()||curent.nume;items=items.filter(x=>x!==curent)}
+  curent=it;
   show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();$("status").textContent="";
   $("result").scrollIntoView({behavior:"smooth"});
 };

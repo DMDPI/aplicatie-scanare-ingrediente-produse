@@ -15,3 +15,6 @@ Prima variantă, care folosește Claude pentru analiză și rulează doar ca art
 ## Biblioteci și modele incluse în `pp/`
 [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.22 (licență MIT) și modelele PP-OCRv6 small din
 [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), în forma ONNX din pachetul [RapidOCR](https://github.com/RapidAI/RapidOCR) (licență Apache 2.0, `pp/LICENSE`).
+
+## Codul de bare
+`cod.js` citește codul cu `BarcodeDetector` sau, unde nu există, cu [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) din `cod/`. Numărul se caută în [Open Food Facts](https://world.openfoodfacts.org) (date sub licența ODbL); căutarea cere internet, iar produsele găsite rămân pe telefon.

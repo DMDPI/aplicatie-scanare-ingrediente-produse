@@ -40,15 +40,18 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 .ns-scara span{flex:1;max-width:54px;padding:6px 0;text-align:center;font-weight:800;color:#fff;opacity:.45}
 .ns-scara span.ales{opacity:1;padding:14px 0;font-size:28px;border-radius:10px;outline:3px solid var(--ink)}
 .ns-A{background:#038141}.ns-B{background:#85bb2f}.ns-C{background:#fecb02;color:#222!important}.ns-D{background:#ee8100}.ns-E{background:#e63e11}
+#numar{flex:1;min-width:0;font:16px system-ui;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body>
-<div id="camera" hidden><video id="video" playsinline muted></video><p id="indiciu" style="font-weight:700;margin:0"></p><p>Ține telefonul drept, cât mai aproape de listă, fără reflexii.</p><div class="row"><button class="primary" id="shot">Fă poza</button><button id="close">Închide</button></div></div>
+<div id="camera" hidden><video id="video" playsinline muted></video><p id="indiciu" style="font-weight:700;margin:0"></p><p id="sfat">Ține telefonul drept, cât mai aproape de listă, fără reflexii.</p><div class="row"><button class="primary" id="shot">Fă poza</button><button id="close">Închide</button></div></div>
 <main>
 <header><h1>Scaner de ingrediente</h1><p class="mute" id="net">Se pregătește pentru folosire fără internet…</p></header>
 <section class="card">
 <div class="row">
 <button class="primary" id="open">Fotografiază eticheta</button>
+<button id="cod">▮▯▮ Scanează codul de bare</button>
+<div class="row"><input id="numar" inputmode="numeric" autocomplete="off" placeholder="sau scrie numărul de sub cod" aria-label="Numărul codului de bare"><button id="cauta">Caută</button></div>
 <button id="open2">2 poze: ingrediente + tabel</button>
 <label class="pick" id="native" hidden>Camera telefonului<input id="cam" type="file" accept="image/*" capture="environment"></label>
 <label class="pick">Alege din galerie (una sau două poze)<input id="gal" type="file" accept="image/*" multiple></label>
@@ -67,13 +70,14 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 <div id="result" class="stack" hidden></div>
 <section class="stack"><h2>Produsele tale</h2><p class="mute" id="histnote">Aici apar produsele scanate.</p><div id="history" class="stack"></div></section>
 <p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și, la alimente, din valorile nutriționale dacă sunt completate. Citirea de pe poză poate greși. Nutri-Score e calculat de aplicație din ce citește, nu preluat de la producător; categoria și procentul de fructe sunt deduse din listă. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
-<p class="mute">Versiunea 19</p>
+<p class="mute">Versiunea 20</p>
 </main>
 <script src="pp/ort.wasm.min.js"></script>
 <script src="db.js"></script>
 <script src="db2.js"></script>
 <script src="analiza.js"></script>
 <script src="nutriscore.js"></script>
+<script src="cod.js"></script>
 <script src="ocr.js"></script>
 <script src="app.js"></script>
 </body>
