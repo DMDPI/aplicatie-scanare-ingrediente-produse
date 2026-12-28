@@ -34,6 +34,7 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 #camera{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));text-align:center}
 #video{flex:1;min-height:0;width:100%;object-fit:contain}
 .scor strong{font-size:54px;line-height:1.1;color:var(--c)}
+.valori{display:grid;grid-template-columns:1fr 1fr;gap:8px}.valori label{display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}.valori input{width:100%;font:16px system-ui;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -52,14 +53,15 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 <p id="status" role="status"></p>
 <label for="text" class="mute">Textul citit. Corectează greșelile înainte de analiză, sau scrie tu ingredientele.</label>
 <textarea id="text" placeholder="Ex.: apă, zahăr, E330, E211…"></textarea>
+<details id="nutri"><summary>Valori nutriționale la 100 g</summary><p class="mute">Compară cu tabelul de pe ambalaj și corectează. Poți completa și de mână.</p><div class="valori"><label>Grăsimi<input id="v_gras" inputmode="decimal" autocomplete="off"></label><label>din care saturate<input id="v_sat" inputmode="decimal" autocomplete="off"></label><label>Zaharuri<input id="v_zah" inputmode="decimal" autocomplete="off"></label><label>Sare<input id="v_sare" inputmode="decimal" autocomplete="off"></label></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="v_bautura" style="width:20px;height:20px">Este băutură (la 100 ml)</label></details>
 <div class="row"><button class="primary" id="go">Analizează produsul</button><button id="clear">Golește</button></div>
 <input id="nume" aria-label="Numele produsului" placeholder="Numele produsului (opțional)" style="font:16px system-ui;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
 <details><summary>Despre mine</summary><div class="checks" id="checks"></div></details>
 </section>
 <div id="result" class="stack" hidden></div>
 <section class="stack"><h2>Produsele tale</h2><p class="mute" id="histnote">Aici apar produsele scanate.</p><div id="history" class="stack"></div></section>
-<p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și nu știe cantitățile. Citirea de pe poză poate greși. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
-<p class="mute">Versiunea 13</p>
+<p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și, la alimente, din valorile nutriționale dacă sunt completate. Citirea de pe poză poate greși. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
+<p class="mute">Versiunea 15</p>
 </main>
 <script src="lib/tesseract.min.js"></script>
 <script src="db.js"></script>

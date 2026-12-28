@@ -47,15 +47,47 @@ function scor(text,confidence){
 }
 
 const SFARSIT=/certificat|pentru\s+detalii|consum\w*\s+de\s+pref|se\s+(con[s5]um|p[ăaâ]str|[ăaâ]stra)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)|distribu|importator/i;
-/* caută în prima citire rândul cu "Ingrediente" și întoarce zona listei, ca fracțiuni din poză */
+/* Lista de ingrediente e un paragraf într-o coloană. O urmărim de la "Ingrediente" în jos și
+   lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare (cod de bare, adresă). */
+function coloana(lines){
+  const bucati=[];
+  for(const l of lines){ // un rând se rupe acolo unde e un gol mare între cuvinte
+    let cur=null;
+    for(const w of l.words){
+      const b=w.bbox,h=l.bbox.y1-l.bbox.y0;
+      if(cur&&b.x0-cur.x1<=1.4*Math.min(h,cur.h)){cur.text+=" "+w.text;cur.x1=b.x1;cur.y0=Math.min(cur.y0,b.y0);cur.y1=Math.max(cur.y1,b.y1)}
+      else{cur={text:w.text,x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,h:b.y1-b.y0};bucati.push(cur)}
+    }
+  }
+  bucati.forEach(c=>c.h=c.y1-c.y0);
+  const start=bucati.find(c=>/ngredient/i.test(c.text));
+  if(!start) return null;
+  const inalt=bucati.map(c=>c.h).sort((a,b)=>a-b),h=Math.min(start.h,inalt[inalt.length>>1]*1.4);
+  const alese=[start];let ult=start;
+  for(const c of bucati.filter(c=>c!==start&&c.y0>start.y0+h*.3).sort((a,b)=>a.y0-b.y0)){
+    if(c.y0-ult.y1>h*1.6) break;                       // paragraful s-a terminat
+    if(Math.abs(c.x0-ult.x0)>h*4||c.y0<ult.y0+h*.4) continue; // altă coloană
+    alese.push(c);ult=c;
+    if(SFARSIT.test(c.text)) break;
+  }
+  return {alese,h,text:alese.map(c=>c.text).join("\n")};
+}
 function gasesteLista(lines,panzaL,panzaH){
-  const m=30,i=lines.findIndex(l=>/[il1]ngredient|ngrediente/i.test(l.text));
-  if(i<0) return null;
-  const alese=[lines[i]];
-  for(const l of lines.slice(i+1,i+14)){alese.push(l);if(SFARSIT.test(l.text))break}
-  const h=lines[i].bbox.y1-lines[i].bbox.y0;
-  const x0=Math.min(...alese.map(l=>l.bbox.x0))-h,x1=Math.max(...alese.map(l=>l.bbox.x1))+h;
-  const y0=lines[i].bbox.y0-h*.8,y1=Math.max(...alese.map(l=>l.bbox.y1))+h*.5;
+  const m=30,col=coloana(lines);
+  if(!col||col.alese.length<2) return null;
+  const {alese,h}=col;
+  const x0=Math.min(...alese.map(c=>c.x0))-h*.6,x1=Math.max(...alese.map(c=>c.x1))+h*.6;
+  const y0=alese[0].y0-h*.8,y1=Math.max(...alese.map(c=>c.y1))+h*.5;
+  const fx=v=>Math.max(0,Math.min(1,(v-m)/(panzaL-2*m))),fy=v=>Math.max(0,Math.min(1,(v-m)/(panzaH-2*m)));
+  return {x:fx(x0),y:fy(y0),w:fx(x1)-fx(x0),h:fy(y1)-fy(y0)};
+}
+/* zona tabelului nutrițional, ca să fie recitită mărită */
+function gasesteTabel(lines,panzaL,panzaH){
+  const m=30,rand=lines.filter(l=>/nutri[țt]|valori medii|gr[ăa]sim|glucide|zaharur|proteine|energetic/i.test(l.text)&&!/ngredient/i.test(l.text));
+  if(rand.length<3) return null;
+  const h=rand.map(l=>l.bbox.y1-l.bbox.y0).sort((a,b)=>a-b)[rand.length>>1];
+  const x0=Math.min(...rand.map(l=>l.bbox.x0))-h,x1=Math.max(...rand.map(l=>l.bbox.x1))+h;
+  const y0=Math.min(...rand.map(l=>l.bbox.y0))-h,y1=Math.max(...rand.map(l=>l.bbox.y1))+h*4;
   const fx=v=>Math.max(0,Math.min(1,(v-m)/(panzaL-2*m))),fy=v=>Math.max(0,Math.min(1,(v-m)/(panzaH-2*m)));
   return {x:fx(x0),y:fy(y0),w:fx(x1)-fx(x0),h:fy(y1)-fy(y0)};
 }

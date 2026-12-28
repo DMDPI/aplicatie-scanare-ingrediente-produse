@@ -14,6 +14,15 @@ for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object
 }
 
 let poza=null,zona={x:0,y:0,w:1,h:1};
+const CHEI=["gras","sat","zah","sare"];
+function punValori(v){
+  CHEI.forEach(k=>$("v_"+k).value=v[k]==null?"":String(v[k]).replace(".",","));
+  $("v_bautura").checked=!!v.bautura;$("nutri").open=CHEI.some(k=>v[k]!=null);
+}
+function iauValori(){
+  const v={bautura:$("v_bautura").checked};
+  CHEI.forEach(k=>{const s=$("v_"+k).value.trim().replace(",",".");if(s!==""&&!isNaN(s))v[k]=+s});return v;
+}
 function deseneaza(){
   const c=$("preview"),g=c.getContext("2d");
   c.width=poza.width;c.height=poza.height;g.drawImage(poza,0,0);
@@ -34,6 +43,7 @@ async function alege(input){
   pregatit();
 }
 function pregatit(){
+  punValori({});
   zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value="";$("result").hidden=true;
   $("status").textContent="Apasă Citește. Dacă nu găsește lista, trage cu degetul un dreptunghi peste ea.";
   $("crop").scrollIntoView({behavior:"smooth"});
@@ -99,7 +109,7 @@ $("read").onclick=async()=>{
   let best=null;
   const citestePoza=async(c)=>{
     const {data}=await worker.recognize(c);
-    const t=curata(data.text),p=scor(t,data.confidence),a=analizeaza(t,[]);
+    const col=coloana(data.lines),t=curata(col&&col.alese.length>1?col.text:data.text),p=scor(t,data.confidence),a=analizeaza(t,[]);
     if(!best||p>best.p){best={t,p,c:data.confidence,n:a.ing.length};if(a.ing.length>=2){$("text").value=t}} // textul apare imediat
     return {data,bun:(a.ing.length>=6&&a.necunoscute.length<=3)||(data.confidence>80&&a.ing.length>0&&!a.necunoscute.length&&/ngredient/i.test(t))};
   };
@@ -115,6 +125,17 @@ $("read").onclick=async()=>{
     const aleasa=zona.w<1||zona.h<1;
     const c=variante(poza,zona,2200)[0]();
     let r=await citestePoza(c);
+    let tabel=valori(r.data.text);
+    const zt=!aleasa&&gasesteTabel(r.data.lines,c.width,c.height);
+    if(zt){
+      etapa="Citesc tabelul nutrițional";
+      for(const fa of variante(poza,zt,1800).slice(0,2)){
+        const {data}=await worker.recognize(fa());
+        tabel={...valori("valori medii 100 g\n"+data.text),...tabel};
+        if(["sat","zah","sare"].every(k=>tabel[k]!=null)) break;
+      }
+    }
+    punValori(tabel);
     const lista=!aleasa&&gasesteLista(r.data.lines,c.width,c.height);
     if(lista){zona=lista;deseneaza()}
     if(!r.bun||lista){ // lista găsită se recitește mărită
@@ -126,14 +147,14 @@ $("read").onclick=async()=>{
     }
     const slab=!best||(best.c<60&&best.n<2&&!(best.n&&/ngredient/i.test(best.t))); // unele produse au un singur ingredient
     $("text").value=slab?"":best.t;
-    $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul și încearcă din nou.":"Gata în "+Math.round((Date.now()-t0)/1000)+" s. Verifică textul, apoi apasă Analizează.";
+    $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul și încearcă din nou.":"Gata în "+Math.round((Date.now()-t0)/1000)+" s. Verifică textul, apoi apasă Analizează."+(CHEI.some(k=>$("v_"+k).value)&&!CHEI.every(k=>$("v_"+k).value)?" Din tabel n-am citit toate valorile: completează-le pe cele goale.":"");
     if(!slab)$("text").scrollIntoView({behavior:"smooth",block:"center"});
   }catch(e){
     if(!anulat){if(worker){worker.terminate();worker=null}$("status").textContent="Nu am putut citi poza. Încearcă din nou."}
   }
   if(!anulat){clearInterval(ceas);lock(false)}
 };
-$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null};
+$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null;punValori({})};
 
 function show(it){
   const r=it.r,box=$("result");box.hidden=false;box.replaceChildren();
@@ -147,6 +168,7 @@ function show(it){
   if(r.pentruTine.length) note("Pentru tine",r.pentruTine.join(" "),"verdict periculos");
   if(r.alergeni.length) note("Alergeni",r.alergeni.join(", "),"");
   if(r.urme.length) note("Poate conține urme de",r.urme.join(", "),"");
+  if(r.tabel&&r.tabel.length) note("Valori nutriționale",r.tabel.map(x=>x.nume+": "+String(x.g).replace(".",",")+" g ("+["puțin","mediu","mult"][x.nivel]+")").join(" · "),"");
   box.append(el("h2",null,"Ingrediente recunoscute ("+r.ing.length+")"));
   for(const i of r.ing){
     const d=el("details","ing "+R[i.risc]),s=el("summary"),dl=el("dl");
@@ -171,7 +193,7 @@ function drawHistory(){
 }
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
-  const it={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r:analizeaza(t,profil,$("tip").value)};
+  const it={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r:analizeaza(t,profil,$("tip").value,iauValori())};
   show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();$("status").textContent="";
   $("result").scrollIntoView({behavior:"smooth"});
 };

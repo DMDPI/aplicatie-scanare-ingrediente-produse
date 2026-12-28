@@ -46,7 +46,35 @@ function aproape(seg,index){
   return dublu?null:best;
 }
 
-function analizeaza(text,profil,tip){
+/* valorile din tabelul nutrițional (prima coloană, la 100 g sau 100 ml) */
+function valori(text){
+  const t=norm(text).replace(/(\d)\s*,\s*(\d)/g,"$1.$2");
+  if(!/(medii|per|pe|la)\W{0,4}100|100\s*(g|ml|£)/.test(t)) return {};
+  const v={};
+  for(const [k,re] of [["gras","\\bgrasimi\\b[^\\d\\n]{0,25}?"],["sat","satura\\w*[^\\d\\n]{0,25}?"],["zah","zaharuri\\b[^\\d\\n]{0,25}?"],["sare","\\bsare\\b[\\s:.|]{0,20}"]]){
+    const m=t.match(new RegExp(re+"(\\d{1,3}(?:\\.\\d{1,3})?)(\\s*[gq]\\b)?"));
+    if(!m) continue;
+    let x=m[1];
+    if(!m[2]){ // fără "g": motorul îl citește adesea ca 8 sau 9 lipit de număr
+      if(!/\.\d+[89]$/.test(x)) continue;
+      x=x.slice(0,-1);
+    }
+    if(+x<=100) v[k]=+x;
+  }
+  if(v.sat>v.gras) delete v.sat;
+  if(/100\s*ml\b/.test(t)&&!/100\s*g\b/.test(t)) v.bautura=true;
+  return v;
+}
+/* praguri "mult / mediu" la 100 g (ghidul britanic de etichetare); la băuturi se înjumătățesc */
+const PRAGURI={gras:["Grăsimi",17.5,3,8],sat:["Grăsimi saturate",5,1.5,15],zah:["Zaharuri",22.5,5,15],sare:["Sare",1.5,.3,15]};
+function evalueaza(v){
+  return Object.entries(PRAGURI).filter(([k])=>Number.isFinite(v[k])&&v[k]>=0&&v[k]<=100).map(([k,[nume,mult,putin,pen]])=>{
+    const f=v.bautura?.5:1,nivel=v[k]>mult*f?2:v[k]>putin*f?1:0;
+    return {nume,g:v[k],nivel,pen:nivel===2?pen:nivel===1?Math.round(pen/3):0};
+  });
+}
+
+function analizeaza(text,profil,tip,nutritie){
   tip=SETURI[tip]?tip:ghiceste(text);
   const {index:INDEX,codes:CODES}=SETURI[tip];
   let t=norm(text).replace(/-\s*\n\s*/g,"").replace(/\s+/g," ");
@@ -95,6 +123,9 @@ function analizeaza(text,profil,tip){
   const par=medii.filter(i=>i.tags.includes("parfum")).length;
   let nota=100-35*rele.length-8*(medii.length-Math.max(0,par-1));
   if(tip==="aliment"&&ing.some(i=>i.pos<2&&i.tags.includes("z"))) nota-=20; // zahăr printre primele = cantitate mare
+  const tabel=tip==="aliment"?evalueaza(nutritie||{}):[];
+  nota-=tabel.reduce((s,x)=>s+x.pen,0);
+  const mult=tabel.filter(x=>x.nivel===2);
   nota=Math.max(0,nota);
 
   const tags=new Set(ing.flatMap(i=>i.tags)),pentruTine=[];
@@ -111,8 +142,8 @@ function analizeaza(text,profil,tip){
 
   const total=ing.length+necunoscute.length;
   // fără niciun ingredient de evitat, verdictul nu trece de "cu moderație"
-  if(!rele.length) nota=Math.max(nota,45);
-  let verdict=interzis||rele.length?"periculos":nota<80||pentruTine.length?"atentie":"sigur";
+  if(!rele.length) nota=Math.max(nota,tabel.length?25:45);
+  let verdict=interzis||rele.length?"periculos":nota<80||mult.length||pentruTine.length?"atentie":"sigur";
   // nu spunem "sigur" dacă prea mult din listă nu e cunoscut
   if(verdict!=="periculos"&&(!ing.length||necunoscute.length/total>0.25)) verdict="nestiut";
 
@@ -121,7 +152,8 @@ function analizeaza(text,profil,tip){
   if(rele.length) motive.push("De evitat: "+rele.map(i=>i.afisat+(i.boli?" ("+i.boli+")":"")).join("; ")+".");
   if(medii.length) motive.push((tip==="aliment"?"De consumat cu moderație: ":"De folosit cu atenție: ")+medii.map(i=>i.afisat).join(", ")+".");
   if(!rele.length&&!medii.length&&ing.length) motive.push("Nu am găsit ingrediente problematice între cele recunoscute.");
+  if(mult.length) motive.push("La 100 g are mult la: "+mult.map(x=>x.nume.toLowerCase()+" ("+String(x.g).replace(".",",")+" g)").join(", ")+".");
   if(necunoscute.length) motive.push(necunoscute.length+" ingrediente nu sunt în baza de date, deci nu le-am judecat.");
-  return {tip,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
+  return {tip,tabel,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
 }
 if(typeof module!=="undefined") module.exports={analizeaza};

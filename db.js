@@ -133,6 +133,8 @@ const DB=[
 ["","telina",0,"Țelină",ALG,"Alergie la țelină",ALGD,"telina"],
 ["","lupin|faina de lupin",0,"Lupin",ALG,"Alergie la lupin",ALGD,"lupin"],
 ["","cafea|cafea boabe|cafea arabica|cafea robusta|cafea solubila|cafea instant",0,"Cafea (conține cofeină, dacă nu e decofeinizată)","În cantități mari: insomnie, palpitații.","","EFSA: până la 400 mg cofeină pe zi la adulți sănătoși, 200 mg în sarcină.",""],
+["","ciocolata alba|ciocolata cu lapte|ciocolata neagra|ciocolata|glazura de ciocolata",0,"Ciocolată (ingredientele ei sunt de obicei detaliate în paranteză)","","","",""],
+["","citrat de magneziu|saruri de magneziu ale acidului citric|saruri de magneziu|oxid de magneziu",0,"Sursă de magneziu","În cantități mari: efect laxativ.","","",""],
 ["","spirulina|extract de spirulina",0,"Colorant albastru-verde din algă","","",AD],
 ["","inulina|fibre de cicoare|oligofructoza",0,"Fibră vegetală (de obicei din cicoare)","În cantități mari: balonare și gaze.","Poate agrava colonul iritabil","Bine documentat.",""],
 ["","grasime vegetala total hidrogenata|grasime total hidrogenata|ulei total hidrogenat|grasime vegetala complet hidrogenata",1,"Grăsime hidrogenată complet, bogată în grăsimi saturate","Crește colesterolul. Spre deosebire de cea parțial hidrogenată, are foarte puține grăsimi trans.","Boli cardiovasculare","Dovedit pentru excesul de grăsimi saturate."],
