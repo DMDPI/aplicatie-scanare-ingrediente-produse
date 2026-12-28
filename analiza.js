@@ -55,6 +55,7 @@ function analizeaza(text,profil,tip){
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
   t=t.split(/certificat|pentru detalii|vizitati|\bra\.org/)[0];
+  t=t.replace(/\*?\s*origine\s*:?\s*din[^.]*(\.|$)/g," ");
   const parts=t.split(/poate contine|produs intr-o (?:unitate|fabrica)/);
   const main=parts[0].replace(/\be\s?150[1l]\b/g,"e150d").replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,"$1").replace(/\//g," ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
   const urme=parts.slice(1).join(" ");
@@ -121,6 +122,6 @@ function analizeaza(text,profil,tip){
   if(medii.length) motive.push((tip==="aliment"?"De consumat cu moderație: ":"De folosit cu atenție: ")+medii.map(i=>i.afisat).join(", ")+".");
   if(!rele.length&&!medii.length&&ing.length) motive.push("Nu am găsit ingrediente problematice între cele recunoscute.");
   if(necunoscute.length) motive.push(necunoscute.length+" ingrediente nu sunt în baza de date, deci nu le-am judecat.");
-  return {tip,verdict,nota:verdict==="nestiut"?null:interzis?0:nota,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
+  return {tip,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
 }
 if(typeof module!=="undefined") module.exports={analizeaza};

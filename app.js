@@ -121,7 +121,8 @@ $("read").onclick=async()=>{
       etapa="Citesc lista";
       const v=variante(poza,zona,2600);
       if(lista||aleasa) r=await citestePoza(v[0]());
-      if(!r.bun) await citestePoza(v[1]());
+      await citestePoza(v[1]()); // a doua citire: prima poate sări un rând
+      if(lista&&!aleasa) await citestePoza(v[2]());
     }
     const slab=!best||(best.c<60&&best.n<2&&!(best.n&&/ngredient/i.test(best.t))); // unele produse au un singur ingredient
     $("text").value=slab?"":best.t;
@@ -139,7 +140,7 @@ function show(it){
   const head=el("section","card verdict "+r.verdict);
   const tip=r.tip||"aliment";
   head.append(el("h2",null,it.nume),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
-  if(r.nota!=null) head.append(el("p",null,"Nota: "+r.nota+" din 100"));
+  if(r.nota!=null){const sc=el("p","scor");sc.append("Scor ",el("strong",null,String(r.nota))," din 100"+(r.orientativ?" (orientativ)":""));head.append(sc)}
   head.append(el("p",null,r.explicatie||"Nu am recunoscut niciun ingredient. Verifică textul."));box.append(head);
   if(tip==="detergent") box.append(el("p","card","La orice detergent: ține-l departe de copii, nu-l înghiți și nu amesteca produse între ele."));
   const note=(t,x,cls)=>{const s=el("section","card "+cls);s.append(el("h3",null,t),el("p",null,x));box.append(s)};
@@ -160,7 +161,7 @@ function drawHistory(){
   $("history").replaceChildren(...items.map(it=>{
     const row=el("div","hist"),open=el("button","open"),del=el("button",null,"Șterge"),name=el("span",null,it.nume);
     name.append(el("br"),el("small","mute",new Date(it.at).toLocaleDateString("ro-RO")));
-    open.append(name,el("span","tag "+it.r.verdict,TAG[it.r.verdict]));
+    open.append(name,el("span","tag "+it.r.verdict,(it.r.nota!=null?it.r.nota+"/100 · ":"")+TAG[it.r.verdict]));
     open.onclick=()=>{show(it);$("result").scrollIntoView()};
     del.onclick=()=>{
       if(del.textContent==="Șterge"){del.textContent="Sigur?";setTimeout(()=>del.textContent="Șterge",3000);return}
