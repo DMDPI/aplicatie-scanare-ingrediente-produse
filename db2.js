@@ -74,3 +74,7 @@ DB_COS.push(
 ["", "magnesium sulfate|kaolin|silica|potassium nitrate|acrylates c10-30 alkyl acrylate crosspolymer", 0, "Agent tehnic: consistență, absorbție sau reglare", "", "", "", ""],
 ["", "butyl methoxydibenzoylmethane|ethylhexyl salicylate", 0, "Filtru UV", "Rar, sensibilizare.", "", "Filtre autorizate în UE în limite stabilite.", ""],
 ["", "bht", 1, "Antioxidant sintetic", "Rar iritații; folosit în cantități mici.", "", "Comitetul științific al UE îl consideră sigur în limite stabilite.", ""]);
+DB_COS.push(
+["", "lanolin|lanolina|lanolin alcohol", 1, "Grăsime din lână, emolient", "Poate provoca alergie de contact.", "Dermatită de contact", "Alergen de contact cunoscut.", ""],
+["", "arachis hypogaea oil|peanut oil", 1, "Ulei de arahide", "Uleiul rafinat rar dă reacții; atenție dacă ai alergie la arahide.", "Alergie la arahide", "", "arahide"],
+["", "juglans regia leaf extract|juglans regia|daucus carota extract|daucus carota sativa|daucus carota|beta-carotene|beta carotene|calendula officinalis flower extract", 0, "Extract sau pigment vegetal de îngrijire", "Rar, iritații la piele sensibilă.", "", "", ""]);

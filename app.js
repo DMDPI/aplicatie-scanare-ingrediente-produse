@@ -101,11 +101,12 @@ async function cauta(cod){
   $("status").textContent="Caut produsul "+cod+"…";
   let p;
   try{p=await cautaProdus(cod)}
-  catch(e){console.error(e);$("status").textContent="Nu pot ajunge la Open Food Facts. Verifică internetul sau fotografiază eticheta.";return}
-  if(!p){$("status").textContent="Produsul nu e în Open Food Facts. Fotografiază eticheta.";return}
+  catch(e){console.error(e);$("status").textContent="Nu pot ajunge la baza de date. Verifică internetul sau fotografiază eticheta.";return}
+  if(!p){$("status").textContent="Produsul nu e în nicio bază de date. Fotografiază eticheta.";return}
   poza=null;lot=[];curent=null;$("crop").hidden=true;
-  $("text").value=p.text;$("nume").value=p.nume;$("tip").value="aliment";punValori(p.valori);
-  const r=analizeaza(p.text||"-",profil,"aliment",iauValori());
+  $("text").value=p.text;$("nume").value=p.nume;const tip=p.tip||"aliment";
+  $("tip").value=tip;punValori(tip==="aliment"?p.valori:{});
+  const r=analizeaza(p.text||"-",profil,tip,iauValori());
   if(!p.text){r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie=(p.altaLimba?"În baza de date ingredientele nu sunt în română.":"Baza de date nu are lista de ingrediente.")+" Fotografiază lista de pe ambalaj și o adaug la acest produs."}
   if(p.litera) r.ns={litera:p.litera,off:true};
   // alergenii declarați în baza de date se adună cu cei din listă
@@ -115,7 +116,7 @@ async function cauta(cod){
   }
   const it={at:Date.now(),nume:p.nume||"Produs "+cod,r,cod};
   curent=it;show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();
-  $("status").textContent="Date din Open Food Facts, completate de voluntari: compară cu ambalajul.";
+  $("status").textContent="Date din "+(tip==="cosmetic"?"Open Beauty Facts":"Open Food Facts")+", completate de voluntari: compară cu ambalajul.";
   $("result").scrollIntoView({behavior:"smooth"});
 }
 $("cauta").onclick=()=>cauta($("numar").value);

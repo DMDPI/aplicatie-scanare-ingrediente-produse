@@ -1,5 +1,6 @@
-/* Codul de bare: se citește pe telefon, apoi numărul (doar el) se caută în Open Food Facts. */
-const OFF="https://world.openfoodfacts.org/api/v2/product/";
+/* Codul de bare: se citește pe telefon, apoi numărul (doar el) se caută în Open Food Facts (alimente)
+   și, dacă nu e acolo, în Open Beauty Facts (cosmetice). */
+const BAZE=[["aliment","https://world.openfoodfacts.org/api/v2/product/"],["cosmetic","https://world.openbeautyfacts.org/api/v2/product/"]];
 const OFF_CAMPURI="product_name,product_name_ro,brands,ingredients_text_ro,ingredients_text,lang,nutriments,nutriscore_grade,categories_tags,allergens_tags,traces_tags";
 /* cifra de control EAN/UPC: o citire greșită a camerei nu trece de ea */
 function codValid(c){
@@ -32,7 +33,7 @@ async function codDinPanza(c){
 }
 const catreNumar=x=>x===""||x==null||isNaN(x)?undefined:Math.round(+x*100)/100;
 /* răspunsul Open Food Facts, în forma folosită de aplicație */
-function dinOFF(p){
+function dinOFF(p,tip="aliment"){
   const n=p.nutriments||{},v={};
   for(const [k,c] of [["kj","energy-kj_100g"],["gras","fat_100g"],["sat","saturated-fat_100g"],["gluc","carbohydrates_100g"],["zah","sugars_100g"],["fibre","fiber_100g"],["prot","proteins_100g"],["sare","salt_100g"]]){
     const x=catreNumar(n[c]);if(x!==undefined) v[k]=x;
@@ -40,23 +41,27 @@ function dinOFF(p){
   if(v.kj===undefined){const x=catreNumar(n["energy_100g"]);if(x!==undefined) v.kj=x} // energy_100g e în kJ
   const cat=p.categories_tags||[];
   v.bautura=cat.includes("en:beverages")&&!cat.some(c=>/en:(milks|dairy-drinks|plant-based-milk)/.test(c));
-  const ro=(p.ingredients_text_ro||(p.lang==="ro"?p.ingredients_text:"")||"").replace(/_/g,"").trim();
+  // la cosmetice lista e în nomenclatura INCI, aceeași în orice țară
+  const ro=(p.ingredients_text_ro||(tip==="cosmetic"||p.lang==="ro"?p.ingredients_text:"")||"").replace(/_/g,"").trim();
   const nume=[(p.brands||"").split(",")[0].trim(),(p.product_name_ro||p.product_name||"").trim()].filter(Boolean).join(" ");
   const litera=/^[a-e]$/.test(p.nutriscore_grade||"")?p.nutriscore_grade.toUpperCase():null;
   const eticheta={gluten:"gluten",milk:"lapte",eggs:"ou",soybeans:"soia",peanuts:"arahide",nuts:"fructe cu coaja",fish:"peste",crustaceans:"crustacee",molluscs:"moluste","sesame-seeds":"susan",mustard:"mustar",celery:"telina","sulphur-dioxide-and-sulphites":"sulfiti",lupin:"lupin"};
   const lista=t=>(t||[]).map(x=>eticheta[x.replace(/^en:/,"")]).filter(Boolean);
-  return {nume,text:ro,altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags)};
+  return {tip,nume,text:ro,altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags)};
 }
 /* produsele găsite rămân pe telefon, ca să meargă și fără internet */
 async function cautaProdus(cod){
   const memorie=load("coduri",{});
   if(memorie[cod]) return memorie[cod];
-  const r=await fetch(OFF+cod+".json?fields="+OFF_CAMPURI,{signal:AbortSignal.timeout(15000)});
-  if(r.status===404) return null;
-  if(!r.ok) throw new Error("server "+r.status);
-  const j=await r.json();
-  if(!j.product) return null;
-  const p=dinOFF(j.product);
+  let p=null;
+  for(const [tip,adresa] of BAZE){
+    const r=await fetch(adresa+cod+".json?fields="+OFF_CAMPURI,{signal:AbortSignal.timeout(15000)});
+    if(r.status===404) continue;
+    if(!r.ok) throw new Error("server "+r.status);
+    const j=await r.json();
+    if(j.product){p=dinOFF(j.product,tip);break}
+  }
+  if(!p) return null;
   memorie[cod]=p;
   const chei=Object.keys(memorie);if(chei.length>200) delete memorie[chei[0]];
   store("coduri",memorie);

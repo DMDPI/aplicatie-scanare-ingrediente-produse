@@ -171,7 +171,7 @@ function tabelar(texte){
   }
   return etichete.sort((a,b)=>a.y-b.y).filter(l=>linii.has(l)).map(l=>l.text+" "+linii.get(l).sort((a,b)=>a.x-b.x).map(v=>v.text).join(" ")).join("\n");
 }
-const SFARSIT=/certificat|pentru\s+detalii|se\s+(con[s5]um|p[ăaâ]str)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)\b|distribu|importator/i;
+const SFARSIT=/gmbh|made\s+in\b|fabricat\s+(de|[îi]n)|art\.\s*nr|www\.|certificat|pentru\s+detalii|se\s+(con[s5]um|p[ăaâ]str)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)\b|distribu|importator/i;
 /* Lista de ingrediente e un paragraf într-o coloană: o urmărim de la "Ingrediente" în jos și
    lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare. */
 function lista(R){
@@ -183,8 +183,11 @@ function lista(R){
     }
   }
   bucati.sort((a,b)=>a.c-b.c);
-  // pe ambalajele rotunde începutul cuvântului poate fi ascuns ("…ente:")
-  const start=bucati.find(c=>/ngredient/i.test(c.text))||bucati.find(c=>/^\W*\p{L}{0,8}ente\s*:/iu.test(c.text));
+  // antetul listei are două puncte; "Ingrediente precum vitamina E…" dintr-o reclamă nu e antet
+  const cauta=re=>bucati.find(c=>re.test(c.text));
+  const start=cauta(/(ngredient\p{L}*|\binci\b|compozi[țt]ie)\s*[:;]/iu)
+    ||cauta(/^\W*\p{L}{0,8}ente\s*:/iu)           // pe ambalajele rotunde începutul poate fi ascuns ("…ente:")
+    ||bucati.find(c=>/^\W*[il1]ngredient/i.test(c.text)&&!/precum|cum ar fi|naturale|active/i.test(c.text));
   if(!start) return null;
   const h=start.h,alese=[start];let ult=start;
   for(const c of bucati){
@@ -199,7 +202,8 @@ function lista(R){
 /* păstrează doar lista: de la "Ingrediente" până la instrucțiunile de păstrare */
 function curata(text){
   text=text.replace(/(^|\n)\W*\p{L}{0,8}ente\s*:/u,"$1Ingrediente:"); // început ascuns după curbură
-  const a=text.search(/[il1]ngrediente?\w*\s*[:;.]/i);
+  let a=text.search(/([il1]ngredient\w*|\binci\b)\s*[:;]/i);
+  if(a<0) a=text.search(/[il1]ngrediente?\w*\s*\./i);
   let t=a>=0?text.slice(a):text;
   const b=t.search(SFARSIT);
   if(b>20) t=t.slice(0,b).replace(/\s*\bA\s*$/i,"");
