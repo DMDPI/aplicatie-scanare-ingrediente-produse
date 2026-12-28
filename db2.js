@@ -82,3 +82,10 @@ DB_COS.push(
 ["", "sodium coco-sulfate|sodium myreth sulfate|ammonium lauryl sulfate", 1, "Agent de spălare", "Poate usca sau irita pielea sensibilă.", "", "", ""],
 ["", "sodium cocoamphoacetate|disodium cocoamphodiacetate|sodium lauroyl sarcosinate|sodium cocoyl glutamate|sodium lauroyl glutamate|caprylyl capryl glucoside|sodium cocoyl glycinate", 0, "Agent de spălare blând", "", "", "", ""],
 ["", "sodium glycolate|sodium lactate|sodium salicylate|sodium gluconate", 0, "Regulator de aciditate sau agent tehnic", "", "", "", ""]);
+DB_DET.push(
+["", "clorura de didecildimetilamoniu|didecildimetilamoniu|didecyldimethylammonium chloride|clorura de didecil dimetil amoniu", 1, "Dezinfectant (compus cuaternar de amoniu)", "Irită pielea și ochii; concentrat este coroziv. Toxic pentru viața acvatică. Nu pulveriza spre față și aerisește.", "Iritații ale pielii și căilor respiratorii", "Biocid autorizat în UE; folosit în concentrație mică în produsele gata de utilizare.", ""],
+["", "alcool izopropilic|isopropanol|propan-2-ol|2-propanol|alcool etilic|alcool", 1, "Solvent sau dezinfectant", "Inflamabil; usucă pielea.", "", "", ""],
+["", "acid lactic|acid glicolic|acid formic|acid sulfamic|acid fosforic|acid maleic", 1, "Acid pentru calcar", "Irită pielea și ochii.", "", "", ""],
+["", "propilenglicol|butil diglicol|glicol eter|dipropilenglicol|glicerina|glycerin", 0, "Solvent", "", "", "", ""],
+["", "sapun|conservanti|conservant|colorant|colorants|colorant alimentar|agent de ingrosare|gelifiant|hidroxid de calciu|bicarbonat de sodiu|sulfat de sodiu|sodium sulfate|clorura de sodiu", 0, "Ingredient obișnuit în detergenți", "", "", "", ""],
+["", "benzisotiazolinona|metilizotiazolinona|metilcloroizotiazolinona|octilizotiazolinona|2-bromo-2-nitropropan-1,3-diol|bronopol", 1, "Conservant", "Poate provoca alergie de contact.", "Dermatită de contact", "", ""]);

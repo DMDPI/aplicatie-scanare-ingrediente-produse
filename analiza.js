@@ -18,7 +18,7 @@ function construieste(db){
 const SETURI={aliment:construieste(DB),cosmetic:construieste(DB_COS),detergent:construieste(DB_DET)};
 function ghiceste(text){
   const t=norm(text);
-  if(/agenti de suprafata|tensioactiv|surfactan|detergent|inalbitor|hipoclorit|hypochlorite|balsam de rufe/.test(t)) return "detergent";
+  if(/agenti de suprafata|tensioactiv|surfactan|detergent|dezinfect|biocid|inalbitor|hipoclorit|hypochlorite|balsam de rufe/.test(t)) return "detergent";
   if(/\baqua\b|\bparfum\b|glycerin|cetearyl|\binci\b|sodium laur|\bci \d{5}/.test(t)) return "cosmetic";
   return "aliment";
 }

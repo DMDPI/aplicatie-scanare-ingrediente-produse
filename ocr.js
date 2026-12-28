@@ -199,6 +199,19 @@ function lista(R){
   }
   return alese.map(c=>c.text).join("\n");
 }
+/* detergenții și dezinfectanții nu scriu "Ingrediente", ci "Substanța activă", "Componență", "Compoziție" */
+function compozitie(tot){
+  const t=tot.replace(/\s+/g," "),i=t.search(/substan[țt]\p{L}*\s+activ|compone?n[țt]\p{L}*\s*:|compozi[țt]ie\s*:|con[țt]ine\s*:\s*(?=[<>≥]?\s*\d|agen)/iu);
+  if(i<0) return null;
+  let s=t.slice(i);
+  const sf=s.slice(20).search(/www\.|avizul|data\s+expir|furnizor|distribuit|produc[ăa]tor|mod\s+de|instruc|precau[țt]|\bP\d{3}\b|fabricat|lot\b/i);
+  if(sf>=0) s=s.slice(0,sf+20);
+  s=s.replace(/\(\s*CAS[^)]*\)/gi,"")
+    .replace(/substan[țt]\p{L}*\s+activ\p{L}*(\s+biocid\p{L}*)?(\s*\([^)]*\))?\s*:?/giu,"")
+    .replace(/(compone?n[țt]\p{L}*|compozi[țt]ie|con[țt]ine)\s*:/giu,"")
+    .replace(/\.\s+(?=\S)/g,", ").replace(/\s+,/g,",").replace(/[\s.,;]+$/,"");
+  return "Ingrediente: "+s.trim();
+}
 /* păstrează doar lista: de la "Ingrediente" până la instrucțiunile de păstrare */
 function curata(text){
   text=text.replace(/(^|\n)\W*\p{L}{0,8}ente\s*:/u,"$1Ingrediente:"); // început ascuns după curbură
