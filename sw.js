@@ -1,4 +1,4 @@
-const V="scaner-v18";
+const V="scaner-v19";
 /* modelele de citire sunt mari: stau separat și se descarcă o singură dată, nu la fiecare versiune */
 const M="modele-v6";
 const F=["./","index.html","app.js","db.js","db2.js","analiza.js","nutriscore.js","ocr.js","manifest.webmanifest","icon-192.png","icon-512.png"];
@@ -11,4 +11,10 @@ self.addEventListener("install",e=>e.waitUntil((async()=>{
   await self.skipWaiting();
 })()));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==M).map(x=>caches.delete(x)))).then(()=>clients.claim())));
-self.addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request))));
+/* cu aceste două antete pagina are voie să folosească mai multe nuclee ale procesorului la citire */
+self.addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)).then(r=>{
+  if(!r.status) return r;
+  const h=new Headers(r.headers);
+  h.set("Cross-Origin-Opener-Policy","same-origin");h.set("Cross-Origin-Embedder-Policy","require-corp");
+  return new Response(r.body,{status:r.status,statusText:r.statusText,headers:h});
+})));

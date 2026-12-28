@@ -13,7 +13,7 @@ for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object
   l.append(c,el("span",null,v));$("checks").append(l);
 }
 
-let poza=null,zona={x:0,y:0,w:1,h:1},curent=null,adauga=false;
+let lot=[],poza=null,zona={x:0,y:0,w:1,h:1},curent=null,adauga=false;
 const CHEI=["kj","gras","sat","gluc","zah","fibre","prot","sare"];
 function punValori(v){
   CHEI.forEach(k=>$("v_"+k).value=v[k]==null?"":String(v[k]).replace(".",","));
@@ -32,14 +32,21 @@ function deseneaza(){
     g.strokeStyle="#4fc99c";g.lineWidth=Math.max(3,W/180);g.strokeRect(x*W,y*H,w*W,h*H);
   }
 }
+async function incarca(file){
+  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});
+  const k=Math.min(1,2600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close();
+  return c;
+}
 async function alege(input){
-  const file=input.files[0];input.value="";if(!file)return;
+  const fisiere=[...input.files].slice(0,3);input.value="";if(!fisiere.length)return;
+  $("status").textContent="Deschid "+(fisiere.length>1?"pozele":"poza")+"…";
   try{
-    const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});
-    const k=Math.min(1,3000/Math.max(bmp.width,bmp.height));
-    poza=document.createElement("canvas");poza.width=Math.round(bmp.width*k);poza.height=Math.round(bmp.height*k);
-    poza.getContext("2d").drawImage(bmp,0,0,poza.width,poza.height);
+    lot=[];
+    for(const f of fisiere) lot.push(await incarca(f));
   }catch(e){$("status").textContent="Nu pot deschide poza. Alege alta.";return}
+  poza=lot[0];
   pregatit();
 }
 function pregatit(){
@@ -51,25 +58,44 @@ function pregatit(){
 }
 function altaPoza(){
   adauga=true;
-  $("open").onclick();
+  porneste_camera(1);
 }
 $("cam").onchange=e=>alege(e.target);
 
 /* camera în aplicație: nu deschide altă aplicație, deci telefonul nu rămâne fără memorie */
 let flux=null;
 function inchideCamera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
-$("open").onclick=async e=>{
-  if(e) adauga=false;
+let cerute=1,cadre=[];
+async function porneste_camera(n){
+  cerute=n;cadre=[];
+  $("indiciu").textContent=n>1?"Poza 1 din 2: lista de ingrediente":"";
   try{
     flux=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}}});
     $("video").srcObject=flux;$("camera").hidden=false;await $("video").play();
-  }catch(e){inchideCamera();$("status").textContent="Nu am acces la cameră. Permite accesul sau alege o poză din galerie.";$("native").hidden=false}
-};
+  }catch(e){inchideCamera();$("status").textContent="Nu am acces la cameră. Permite accesul sau alege pozele din galerie.";$("native").hidden=false}
+}
+$("open").onclick=()=>{adauga=false;porneste_camera(1)};
+$("open2").onclick=()=>{adauga=false;porneste_camera(2)};
 $("close").onclick=inchideCamera;
-$("shot").onclick=()=>{
-  const v=$("video");if(!v.videoWidth)return;
-  poza=document.createElement("canvas");poza.width=v.videoWidth;poza.height=v.videoHeight;
-  poza.getContext("2d").drawImage(v,0,0);inchideCamera();pregatit();
+/* fotografia întreagă a senzorului e mai clară decât un cadru video; dacă telefonul nu o dă, luăm cadrul */
+async function fotografie(){
+  const v=$("video");
+  try{
+    const foto=new ImageCapture(flux.getVideoTracks()[0]).takePhoto();
+    const c=await incarca(await Promise.race([foto,new Promise((_,x)=>setTimeout(x,3000))]));
+    if(Math.max(c.width,c.height)>=Math.max(v.videoWidth,v.videoHeight)) return c;
+  }catch(e){}
+  const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+  return c;
+}
+$("shot").onclick=async()=>{
+  if(!$("video").videoWidth||$("shot").disabled)return;
+  $("shot").disabled=true;
+  cadre.push(await fotografie());
+  $("shot").disabled=false;
+  if($("camera").hidden) return;
+  if(cadre.length<cerute){$("indiciu").textContent="Prima poză e gata. Acum poza 2: tabelul nutrițional";return}
+  lot=cadre;poza=lot[0];inchideCamera();pregatit();
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden)inchideCamera()});
 $("gal").onchange=e=>alege(e.target);
@@ -87,7 +113,7 @@ $("preview").onpointerup=$("preview").onpointercancel=()=>{
 };
 $("rotate").onclick=()=>{poza=rotit(poza,1);zona={x:0,y:0,w:1,h:1};deseneaza()};
 let anulat=false,ceas=null,sesiune=0;
-function lock(v){["open","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
+function lock(v){["open","open2","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
 $("stop").onclick=()=>{anulat=true;sesiune++;clearInterval(ceas);lock(false);$("status").textContent="Oprit."};
 $("read").onclick=async()=>{
   anulat=false;lock(true);const eu=++sesiune;
@@ -95,19 +121,29 @@ $("read").onclick=async()=>{
   scrie=()=>$("status").textContent=etapa+"… "+Math.round((Date.now()-t0)/1000)+" s";
   scrie();ceas=setInterval(scrie,1000);
   try{
-    // doar zona aleasă, dacă ai tras un dreptunghi
-    const c=document.createElement("canvas");
-    c.width=Math.max(32,Math.round(poza.width*zona.w));c.height=Math.max(32,Math.round(poza.height*zona.h));
-    c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
-    const rez=await citestePoza(c,e=>{if(eu!==sesiune) throw new Error("oprit");etapa=e;scrie()});
-    if(eu!==sesiune) return;
-    if(rez.intoarsa){poza=rotit(poza,rez.intoarsa);zona={x:0,y:0,w:1,h:1};deseneaza()}
-    const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n"),col=lista(R);
-    let text=curata(col||tot),v=valori(tot,tabelar(rez.texte));
-    if(adauga){
-      const veche=iauValori();v={...v,...veche,bautura:veche.bautura||v.bautura};
-      text=imbina($("text").value,col?text:"");adauga=false;
+    // dacă ai tras un dreptunghi, se citește doar acea parte; altfel toate pozele alese
+    const taiata=zona.w<1||zona.h<1;
+    let poze=lot.length&&!taiata?lot:[poza];
+    if(taiata){
+      const c=document.createElement("canvas");
+      c.width=Math.max(32,Math.round(poza.width*zona.w));c.height=Math.max(32,Math.round(poza.height*zona.h));
+      c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
+      poze=[c];
     }
+    let text=adauga?$("text").value:"",v=adauga?iauValori():{},col=false;
+    for(let i=0;i<poze.length;i++){
+      const rez=await citestePoza(poze[i],e=>{if(eu!==sesiune) throw new Error("oprit");etapa=(poze.length>1?"Poza "+(i+1)+" din "+poze.length+": ":"")+e;scrie()});
+      if(eu!==sesiune) return;
+      if(rez.intoarsa&&!i&&!taiata){poza=rotit(poza,rez.intoarsa);if(lot.length) lot[0]=poza;deseneaza()}
+      const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n"),l=lista(R);
+      const nou=valori(tot,tabelar(rez.texte));
+      v={...nou,...v,bautura:!!(v.bautura||nou.bautura)};
+      // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
+      if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}
+      else if(!text&&poze.length===1) text=curata(tot);
+      else if(!col&&i===poze.length-1&&!text) text=curata(tot);
+    }
+    adauga=false;
     $("text").value=text;
     punValori(v);
     if(text){
@@ -193,9 +229,14 @@ $("go").onclick=()=>{
 };
 drawHistory();
 
+// modelele se încarcă din timp, ca prima poză să fie citită mai repede
+setTimeout(()=>porneste().catch(()=>{}),300);
+
 if("serviceWorker" in navigator){
   // când sosește o versiune nouă, se încarcă singură (dacă nu ai o poză deschisă)
-  if(navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!poza&&!$("text").value)location.reload()});
+  const avea=navigator.serviceWorker.controller;
+  // și la prima instalare: abia după reîncărcare citirea poate folosi mai multe nuclee
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if((avea||!self.crossOriginIsolated)&&!poza&&!$("text").value)location.reload()});
   navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready)
     .then(()=>$("net").textContent="Gata de folosit și fără internet.")
     .catch(()=>$("net").textContent="Nu am putut salva aplicația pentru folosire fără internet.");

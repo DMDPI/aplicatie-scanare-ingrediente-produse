@@ -1,10 +1,12 @@
 /* Citirea textului de pe poză cu PaddleOCR (PP-OCRv5), rulat pe telefon cu ONNX Runtime.
    1) un model găsește fiecare bucată de text, oricât de înclinată; 2) alt model o citește. */
 let motor=null;
-async function porneste(){
+let incarcare=null;
+function porneste(){return incarcare||(incarcare=pornesteMotor().catch(e=>{incarcare=null;throw e}))}
+async function pornesteMotor(){
   if(motor) return motor;
   const baza=new URL("pp/",location.href).href;
-  ort.env.wasm.wasmPaths=baza;ort.env.wasm.numThreads=1;
+  ort.env.wasm.wasmPaths=baza;ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
   const o={executionProviders:["wasm"]};
   const [det,rec,dict]=await Promise.all([
     ort.InferenceSession.create(baza+"det.onnx",o),ort.InferenceSession.create(baza+"rec.onnx",o),
