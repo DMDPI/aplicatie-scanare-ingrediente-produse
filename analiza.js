@@ -46,24 +46,52 @@ function aproape(seg,index){
   return dublu?null:best;
 }
 
-/* valorile din tabelul nutrițional (prima coloană, la 100 g sau 100 ml) */
-function valori(text){
-  const t=norm(text).replace(/(\d)\s*,\s*(\d)/g,"$1.$2");
-  if(!/(medii|per|pe|la)\W{0,4}100|100\s*(g|ml|£)/.test(t)) return {};
-  const v={};
-  for(const [k,re] of [["gras","\\bgrasimi\\b[^\\d\\n]{0,25}?"],["sat","satura\\w*[^\\d\\n]{0,25}?"],["zah","zaharuri\\b[^\\d\\n]{0,25}?"],["sare","\\bsare\\b[\\s:.|]{0,20}"]]){
-    const m=t.match(new RegExp(re+"(\\d{1,3}(?:\\.\\d{1,3})?)(\\s*[gq]\\b)?"));
+/* valorile din tabelul nutrițional (prima coloană, la 100 g sau 100 ml).
+   "perechi" = rândurile etichetă + cifre reconstruite din poziții; "text" = tot textul citit. */
+function valori(text,perechi){
+  const curat=x=>norm(x||"").replace(/(\d)\s*,\s*(\d)/g,"$1.$2");
+  const t=curat(text),p=curat(perechi);
+  if(!/(medii|per|pe|la|pentru)\W{0,4}100|100\s*(g|ml|£)/.test(t)) return {};
+  const v={},intreg={};
+  const NUME=[["gras","\\bgrasimi\\b"],["sat","satura\\w*"],["gluc","\\bglucide\\b"],["zah","zaharuri\\b"],["fibre","\\bfibre\\b"],["prot","\\bproteine\\b"],["sare","\\bsare\\b"]];
+  for(const sursa of [p,t]) for(const [k,re] of NUME){
+    if(v[k]!=null) continue;
+    const m=sursa.match(new RegExp(re+(k==="sare"?"[\\s:.|/]{0,20}":"[^\\d\\n]{0,30}?")+"(\\d{1,3}(?:\\.\\d{1,3})?)(\\s*[gq]\\b)?"));
     if(!m) continue;
     let x=m[1];
     if(!m[2]){ // fără "g": motorul îl citește adesea ca 8 sau 9 lipit de număr
       if(!/\.\d+[89]$/.test(x)) continue;
       x=x.slice(0,-1);
     }
-    if(+x<=100) v[k]=+x;
+    if(+x<=100){v[k]=+x;intreg[k]=!x.includes(".")}
   }
-  if(v.sat>v.gras) delete v.sat;
+  // energia: prima valoare din tabel; 8400 kJ / 2000 kcal e nota despre consumul de referință
+  for(const sursa of [p,t]){
+    const kj=[...sursa.matchAll(/(\d{1,4}(?:\.\d)?)\s*k\s?j\b/g)].map(m=>+m[1]).find(x=>x!==8400&&x<=3900);
+    const kcal=[...sursa.matchAll(/(\d{1,3}(?:\.\d)?)\s*k\s?cal\b/g)].map(m=>+m[1]).find(x=>x<=900);
+    if(v.kj==null&&kj!=null) v.kj=kj; else if(v.kj==null&&kcal!=null) v.kj=Math.round(kcal*4.184);
+  }
+  repara(v,intreg);
   if(/100\s*ml\b/.test(t)&&!/100\s*g\b/.test(t)) v.bautura=true;
   return v;
+}
+/* o virgulă pierdută (2,7 citit 27) se vede din suma peste 100 g sau din energia care nu se potrivește */
+const suma=v=>["gras","gluc","prot","fibre","sare"].reduce((s,k)=>s+(v[k]||0),0);
+function abatere(v){
+  if(!v.kj||v.gras==null||v.gluc==null||v.prot==null) return null;
+  return Math.abs(37*v.gras+17*(v.gluc+v.prot)+8*(v.fibre||0)-v.kj)/v.kj;
+}
+function repara(v,intreg){
+  for(const k of ["fibre","sare","prot","sat","zah","gras","gluc"]){
+    if(!intreg[k]||v[k]<10) continue;
+    const alt={...v,[k]:v[k]/10},a=abatere(v),b=abatere(alt);
+    if(suma(v)>101||(a!=null&&b<.05&&a-b>.05)) v[k]=alt[k];
+  }
+}
+/* valori care se contrazic: mai bine fără Nutri-Score decât unul greșit */
+function suspecte(v){
+  const a=abatere(v);
+  return suma(v)>101||v.sat>v.gras||v.zah>v.gluc||(a!=null&&a>.3&&v.kj>200);
 }
 /* praguri "mult / mediu" la 100 g (ghidul britanic de etichetare); la băuturi se înjumătățesc */
 const PRAGURI={gras:["Grăsimi",17.5,3,8],sat:["Grăsimi saturate",5,1.5,15],zah:["Zaharuri",22.5,5,15],sare:["Sare",1.5,.3,15]};
@@ -154,6 +182,6 @@ function analizeaza(text,profil,tip,nutritie){
   if(!rele.length&&!medii.length&&ing.length) motive.push("Nu am găsit ingrediente problematice între cele recunoscute.");
   if(mult.length) motive.push("La 100 g are mult la: "+mult.map(x=>x.nume.toLowerCase()+" ("+String(x.g).replace(".",",")+" g)").join(", ")+".");
   if(necunoscute.length) motive.push(necunoscute.length+" ingrediente nu sunt în baza de date, deci nu le-am judecat.");
-  return {tip,tabel,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
+  return {tip,tabel,ns:tip==="aliment"&&typeof nsProdus==="function"?nsProdus(text,nutritie||{}):null,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
 }
 if(typeof module!=="undefined") module.exports={analizeaza};

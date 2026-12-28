@@ -3,7 +3,7 @@
 Scanează lista de ingrediente de pe alimente, cosmetice și detergenți și arată un verdict, cu explicații.
 
 ## Aplicația offline (folderul principal)
-Citește eticheta pe telefon (Tesseract.js) și o compară cu lista din `db.js` și `db2.js`. Fără AI și fără server.
+Citește eticheta pe telefon (PaddleOCR PP-OCRv6 prin ONNX Runtime), o compară cu lista din `db.js` și `db2.js` și calculează Nutri-Score 2023 (`nutriscore.js`). Fără AI și fără server.
 Trebuie servită prin HTTPS o singură dată; după aceea merge fără internet.
 Lista de ingrediente nu a fost încă verificată cu sursele oficiale și nu înlocuiește sfatul medicului.
 
@@ -12,5 +12,6 @@ Când schimbi un fișier, mărește versiunea `V` din `sw.js`, ca telefoanele s�
 ## `versiune-claude/`
 Prima variantă, care folosește Claude pentru analiză și rulează doar ca artifact în claude.ai.
 
-## Biblioteci incluse în `lib/`
-[tesseract.js](https://github.com/naptha/tesseract.js) și tesseract.js-core 5.1.1, plus datele de limbă `ron` din `@tesseract.js-data` (licență Apache 2.0).
+## Biblioteci și modele incluse în `pp/`
+[ONNX Runtime Web](https://github.com/microsoft/onnxruntime) 1.22 (licență MIT) și modelele PP-OCRv6 small din
+[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), în forma ONNX din pachetul [RapidOCR](https://github.com/RapidAI/RapidOCR) (licență Apache 2.0, `pp/LICENSE`).

@@ -35,6 +35,11 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 #video{flex:1;min-height:0;width:100%;object-fit:contain}
 .scor strong{font-size:54px;line-height:1.1;color:var(--c)}
 .valori{display:grid;grid-template-columns:1fr 1fr;gap:8px}.valori label{display:flex;flex-direction:column;justify-content:flex-end;font-size:15px}.valori input{width:100%;font:16px system-ui;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ns{margin:8px 0}.ns-titlu{margin:0 0 4px;font-weight:700}
+.ns-scara{display:flex;align-items:center;justify-content:center;gap:2px}
+.ns-scara span{flex:1;max-width:54px;padding:6px 0;text-align:center;font-weight:800;color:#fff;opacity:.45}
+.ns-scara span.ales{opacity:1;padding:14px 0;font-size:28px;border-radius:10px;outline:3px solid var(--ink)}
+.ns-A{background:#038141}.ns-B{background:#85bb2f}.ns-C{background:#fecb02;color:#222!important}.ns-D{background:#ee8100}.ns-E{background:#e63e11}
 </style>
 </head>
 <body>
@@ -47,26 +52,27 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 <label class="pick" id="native" hidden>Camera telefonului<input id="cam" type="file" accept="image/*" capture="environment"></label>
 <label class="pick">Alege din galerie<input id="gal" type="file" accept="image/*"></label>
 </div>
-<div id="crop" class="stack" hidden><canvas id="preview" aria-label="Poza etichetei. Trage un dreptunghi peste ingrediente." style="display:block;max-width:100%;max-height:65vh;margin:0 auto;touch-action:none;border-radius:10px"></canvas><div class="row"><button class="primary" id="read">Citește</button><button id="rotate">Rotește</button><button id="stop" hidden>Oprește</button></div></div>
+<div id="crop" class="stack" hidden><canvas id="preview" aria-label="Poza etichetei. Trage un dreptunghi peste ingrediente." style="display:block;max-width:100%;max-height:65vh;margin:0 auto;touch-action:none;border-radius:10px"></canvas><div class="row"><button class="primary" id="read">Citește din nou</button><button id="rotate">Rotește</button><button id="stop" hidden>Oprește</button></div></div>
 <label class="mute" for="tip">Ce fel de produs este?</label>
 <select id="tip" style="font:16px system-ui;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><option value="">Detectează automat</option><option value="aliment">Mâncare, băutură, dulciuri</option><option value="cosmetic">Cosmetic sau igienă</option><option value="detergent">Detergent sau curățenie</option></select>
 <p id="status" role="status"></p>
 <label for="text" class="mute">Textul citit. Corectează greșelile înainte de analiză, sau scrie tu ingredientele.</label>
 <textarea id="text" placeholder="Ex.: apă, zahăr, E330, E211…"></textarea>
-<details id="nutri"><summary>Valori nutriționale la 100 g</summary><p class="mute">Compară cu tabelul de pe ambalaj și corectează. Poți completa și de mână.</p><div class="valori"><label>Grăsimi<input id="v_gras" inputmode="decimal" autocomplete="off"></label><label>din care saturate<input id="v_sat" inputmode="decimal" autocomplete="off"></label><label>Zaharuri<input id="v_zah" inputmode="decimal" autocomplete="off"></label><label>Sare<input id="v_sare" inputmode="decimal" autocomplete="off"></label></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="v_bautura" style="width:20px;height:20px">Este băutură (la 100 ml)</label></details>
+<details id="nutri"><summary>Valorile citite din tabel (la 100 g)</summary><p class="mute">Se completează singure. Dacă o cifră diferă de ambalaj, corecteaz-o și apasă Analizează.</p><div class="valori"><label>Energie (kJ)<input id="v_kj" inputmode="decimal" autocomplete="off"></label><label>Grăsimi<input id="v_gras" inputmode="decimal" autocomplete="off"></label><label>din care saturate<input id="v_sat" inputmode="decimal" autocomplete="off"></label><label>Glucide<input id="v_gluc" inputmode="decimal" autocomplete="off"></label><label>Zaharuri<input id="v_zah" inputmode="decimal" autocomplete="off"></label><label>Fibre<input id="v_fibre" inputmode="decimal" autocomplete="off"></label><label>Proteine<input id="v_prot" inputmode="decimal" autocomplete="off"></label><label>Sare<input id="v_sare" inputmode="decimal" autocomplete="off"></label></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="v_bautura" style="width:20px;height:20px">Este băutură (la 100 ml)</label></details>
 <div class="row"><button class="primary" id="go">Analizează produsul</button><button id="clear">Golește</button></div>
 <input id="nume" aria-label="Numele produsului" placeholder="Numele produsului (opțional)" style="font:16px system-ui;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
 <details><summary>Despre mine</summary><div class="checks" id="checks"></div></details>
 </section>
 <div id="result" class="stack" hidden></div>
 <section class="stack"><h2>Produsele tale</h2><p class="mute" id="histnote">Aici apar produsele scanate.</p><div id="history" class="stack"></div></section>
-<p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și, la alimente, din valorile nutriționale dacă sunt completate. Citirea de pe poză poate greși. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
-<p class="mute">Versiunea 15</p>
+<p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și, la alimente, din valorile nutriționale dacă sunt completate. Citirea de pe poză poate greși. Nutri-Score e calculat de aplicație din ce citește, nu preluat de la producător; categoria și procentul de fructe sunt deduse din listă. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
+<p class="mute">Versiunea 17</p>
 </main>
-<script src="lib/tesseract.min.js"></script>
+<script src="pp/ort.wasm.min.js"></script>
 <script src="db.js"></script>
 <script src="db2.js"></script>
 <script src="analiza.js"></script>
+<script src="nutriscore.js"></script>
 <script src="ocr.js"></script>
 <script src="app.js"></script>
 </body>

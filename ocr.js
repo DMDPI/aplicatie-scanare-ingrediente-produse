@@ -1,100 +1,193 @@
-/* Pregătirea pozei pentru citire: decupare, rotire, contrast local, text deschis pe fond închis. */
-function gri(sursa,zona,max){
-  const sw=Math.max(8,Math.round(sursa.width*zona.w)),sh=Math.max(8,Math.round(sursa.height*zona.h));
-  const k=Math.min(max/Math.max(sw,sh),3);
-  const c=document.createElement("canvas"),m=30; // margine, ajută citirea
-  c.width=Math.round(sw*k)+2*m;c.height=Math.round(sh*k)+2*m;
-  const g=c.getContext("2d");g.imageSmoothingQuality="high";
-  g.drawImage(sursa,Math.round(sursa.width*zona.x),Math.round(sursa.height*zona.y),sw,sh,m,m,c.width-2*m,c.height-2*m);
-  const W=c.width-2*m,H=c.height-2*m,d=g.getImageData(m,m,W,H).data,v=new Uint8ClampedArray(W*H);
-  // luminozitatea percepută: galbenul rămâne deschis, roșul și albastrul închise
-  for(let i=0;i<v.length;i++)v[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
-  return {v,W,H,m};
+/* Citirea textului de pe poză cu PaddleOCR (PP-OCRv5), rulat pe telefon cu ONNX Runtime.
+   1) un model găsește fiecare bucată de text, oricât de înclinată; 2) alt model o citește. */
+let motor=null;
+async function porneste(){
+  if(motor) return motor;
+  const baza=new URL("pp/",location.href).href;
+  ort.env.wasm.wasmPaths=baza;ort.env.wasm.numThreads=1;
+  const o={executionProviders:["wasm"]};
+  const [det,rec,dict]=await Promise.all([
+    ort.InferenceSession.create(baza+"det.onnx",o),ort.InferenceSession.create(baza+"rec.onnx",o),
+    fetch(baza+"dict.txt").then(r=>r.text())]);
+  const litere=dict.split("\n").map(s=>s.replace(/\r$/,"")); // prima linie ține locul "nimic"
+  if(litere[litere.length-1]==="") litere.pop();
+  litere.push(" ");
+  return motor={det,rec,litere};
 }
-function panza({v,W,H,m},fn){
-  const c=document.createElement("canvas");c.width=W+2*m;c.height=H+2*m;
-  const g=c.getContext("2d"),img=g.createImageData(W,H);
-  for(let i=0;i<v.length;i++){const x=fn(i);img.data[4*i]=img.data[4*i+1]=img.data[4*i+2]=x;img.data[4*i+3]=255}
-  let med=0,n=0;for(let i=0;i<v.length;i+=997){med+=fn(i);n++}
-  g.fillStyle="rgb("+[0,0,0].map(()=>Math.round(med/n))+")"; // margine cam cât fondul
-  g.fillRect(0,0,c.width,c.height);g.putImageData(img,m,m);return c;
+const panza=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+function tensor(c,medie,abatere){
+  const {width:w,height:h}=c,d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data,t=new Float32Array(3*w*h);
+  for(let i=0;i<w*h;i++)for(let k=0;k<3;k++) t[k*w*h+i]=(d[4*i+2-k]/255-medie[k])/abatere[k]; // ordinea BGR
+  return new ort.Tensor("float32",t,[1,3,h,w]);
 }
-/* media din jurul fiecărui punct: fondul local, indiferent de gradient, umbre sau reflexii */
-function fond({v,W,H},r){
-  const S=new Float64Array((W+1)*(H+1)),out=new Float32Array(W*H);
-  for(let y=0;y<H;y++){let rand=0;for(let x=0;x<W;x++){rand+=v[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+rand}}
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const a=Math.max(0,x-r),b=Math.min(W,x+r+1),c=Math.max(0,y-r),e=Math.min(H,y+r+1);
-    out[y*W+x]=(S[e*(W+1)+b]-S[c*(W+1)+b]-S[e*(W+1)+a]+S[c*(W+1)+a])/((b-a)*(e-c));
+/* dreptunghiurile (posibil rotite) în jurul fiecărei zone de text */
+async function gaseste(m,img,latura){
+  const k=Math.min(1,latura/Math.max(img.width,img.height));
+  const W=Math.max(32,Math.round(img.width*k/32)*32),H=Math.max(32,Math.round(img.height*k/32)*32);
+  const c=panza(W,H);c.getContext("2d").drawImage(img,0,0,W,H);
+  const out=await m.det.run({[m.det.inputNames[0]]:tensor(c,[.5,.5,.5],[.5,.5,.5])});
+  const p=out[m.det.outputNames[0]].data,vazut=new Uint8Array(W*H),stiva=new Int32Array(W*H),cutii=[];
+  for(let s=0;s<W*H;s++){
+    if(vazut[s]||p[s]<.3) continue;
+    let n=0,cap=0;stiva[cap++]=s;vazut[s]=1;const pts=[];let suma=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
+    while(cap){
+      const i=stiva[--cap],x=i%W,y=(i/W)|0;pts.push(x,y);suma+=p[i];n++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;
+      for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]) if(j>=0&&j<W*H&&!vazut[j]&&p[j]>=.3){vazut[j]=1;stiva[cap++]=j}
+    }
+    if(n<12||suma/n<.55) continue;
+    const mx=sx/n,my=sy/n;let a=.5*Math.atan2(2*(sxy/n-mx*my),(sxx/n-mx*mx)-(syy/n-my*my));
+    const cs=Math.cos(a),sn=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(let i=0;i<pts.length;i+=2){const dx=pts[i]-mx,dy=pts[i+1]-my,u=dx*cs+dy*sn,v=-dx*sn+dy*cs;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+    const w=u1-u0+1;
+    // linia de mijloc a rândului, pe porțiuni: ambalajele îndoite fac rândurile curbe
+    const grosBrut=n/w,nb=Math.max(1,Math.min(24,Math.round(w/(grosBrut*4)))),sv=new Float64Array(nb),su=new Float64Array(nb),nn=new Float64Array(nb);
+    for(let i=0;i<pts.length;i+=2){const dx=pts[i]-mx,dy=pts[i+1]-my,u=dx*cs+dy*sn,v=-dx*sn+dy*cs,k=Math.min(nb-1,(u-u0)/w*nb|0);su[k]+=u;sv[k]+=v;nn[k]++}
+    const gros=[];for(let k=0;k<nb;k++) if(nn[k]) gros.push(nn[k]/(w/nb));
+    gros.sort((a,b)=>a-b);
+    const g=nb>1?gros[gros.length>>1]:v1-v0+1;
+    if(Math.min(w,g)<4) continue;
+    const d=w*g*1.6/(2*(w+g)); // modelul întoarce un contur micșorat; îl mărim la loc
+    const cu=(u0+u1)/2,cv=(v0+v1)/2,kx=img.width/W,ky=img.height/H;
+    const P=(u,v)=>[(mx+u*cs-v*sn)*kx,(my+u*sn+v*cs)*ky];
+    let linie=null;
+    if(nb>2){
+      const c=[];for(let k=0;k<nb;k++) if(nn[k]) c.push([su[k]/nn[k],sv[k]/nn[k]]);
+      // prelungim linia până la capete, plus marginea
+      const cap=(p,q,u)=>[u,p[1]+(q[1]-p[1])*(u-p[0])/((q[0]-p[0])||1)];
+      if(c.length>2){c.unshift(cap(c[0],c[1],u0-d));c.push(cap(c[c.length-2],c[c.length-1],u1+d));linie=c.map(([u,v])=>P(u,v))}
+    }
+    const [x,y]=P(cu,cv);
+    cutii.push({x,y,w:(w+2*d)*kx,h:(g+2*d)*ky,a,linie});
   }
-  return out;
+  return cutii;
 }
-/* mai multe variante ale aceleiași zone; se păstrează cea citită cel mai bine */
-function variante(sursa,zona,max=2200){
-  const g=gri(sursa,zona,max),f=fond(g,18),n=g.v.length;
-  // literele sunt puține și contrastante: dacă abaterile mari sunt în sus, textul e deschis la culoare
-  let asim=0,s2=0;for(let i=0;i<n;i++){const d=g.v[i]-f[i];asim+=d*d*d;s2+=d*d}
-  const deschis=asim>0,sigma=Math.sqrt(s2/n)||1,k=255/Math.max(30,2.2*sigma);
-  const neted=sens=>i=>Math.max(0,Math.min(255,255-Math.max(0,sens*(g.v[i]-f[i])-4)*k)); // fond alb, litere negre
-  const prag=sens=>i=>sens*(g.v[i]-f[i])>14?0:255;
-  const s=deschis?1:-1;
-  return [()=>panza(g,neted(s)),()=>panza(g,prag(s)),()=>panza(g,i=>deschis?255-g.v[i]:g.v[i]),()=>panza(g,neted(-s))];
+function taie(img,b){
+  const H=48,linie=b.linie||[[-1,0],[1,0]].map(([s])=>[b.x+s*Math.cos(b.a)*b.w/2,b.y+s*Math.sin(b.a)*b.w/2]);
+  const seg=linie.slice(1).map((q,i)=>{const p=linie[i];return {p,l:Math.hypot(q[0]-p[0],q[1]-p[1]),a:Math.atan2(q[1]-p[1],q[0]-p[0])}});
+  const k=H/b.h,L=seg.reduce((s,x)=>s+x.l,0),W=Math.max(16,Math.min(4800,Math.round(L*k))),c=panza(W,H),g=c.getContext("2d",{willReadFrequently:true});
+  g.imageSmoothingQuality="high";
+  let x=0;
+  for(const s of seg){
+    g.save();g.beginPath();g.rect(x*W/L,0,s.l*W/L+1,H);g.clip();
+    g.translate(x*W/L,H/2);g.scale(W/L,k);g.rotate(-s.a);g.drawImage(img,-s.p[0],-s.p[1]);g.restore();
+    x+=s.l;
+  }
+  return c;
 }
-/* cât de credibil e un text: ingrediente cunoscute contează mult mai mult decât siguranța motorului */
-function scor(text,confidence){
-  const r=analizeaza(text,[]);
-  return r.ing.length*40+confidence+(/ingredient/i.test(text)?60:0)-r.necunoscute.length*3;
+/* rândurile lungi se citesc în bucăți, tăiate în golurile dintre cuvinte */
+function bucatele(c){
+  const {width:W,height:H}=c,MAX=640;
+  if(W<=MAX) return [c];
+  const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data,gol=new Float32Array(W);
+  for(let x=0;x<W;x++){let s=0,q=0;for(let y=8;y<H-8;y++){const i=4*(y*W+x),g=d[i]*.3+d[i+1]*.6+d[i+2]*.1;s+=g;q+=g*g}const n=H-16;gol[x]=q/n-(s/n)**2}
+  const piese=[];let de=0;
+  while(W-de>MAX){
+    let taie=de+MAX,min=1e18;
+    for(let x=de+MAX*.6|0;x<de+MAX;x++){let v=0;for(let k=-4;k<=4;k++) v+=gol[x+k]||0;if(v<min){min=v;taie=x}}
+    piese.push([de,taie]);de=taie;
+  }
+  piese.push([de,W]);
+  return piese.map(([x0,x1])=>{const p=panza(Math.max(16,x1-x0),H);p.getContext("2d",{willReadFrequently:true}).drawImage(c,x0,0,x1-x0,H,0,0,x1-x0,H);return p});
 }
-
-const SFARSIT=/certificat|pentru\s+detalii|consum\w*\s+de\s+pref|se\s+(con[s5]um|p[ăaâ]str|[ăaâ]stra)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)|distribu|importator/i;
-/* Lista de ingrediente e un paragraf într-o coloană. O urmărim de la "Ingrediente" în jos și
-   lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare (cod de bare, adresă). */
-function coloana(lines){
+async function citestePanza(m,c){
+  const out=await m.rec.run({[m.rec.inputNames[0]]:tensor(c,[.5,.5,.5],[.5,.5,.5])});
+  const t=out[m.rec.outputNames[0]],[,pasi,n]=t.dims,d=t.data;
+  let text="",ult=0,suma=0,nr=0;
+  for(let i=0;i<pasi;i++){
+    let best=0,v=d[i*n];for(let j=1;j<n;j++){const x=d[i*n+j];if(x>v){v=x;best=j}}
+    if(best&&best!==ult){text+=m.litere[best]||"";suma+=v;nr++}
+    ult=best;
+  }
+  return {text:text.trim(),suma,nr};
+}
+async function citesteCutie(m,img,b){
+  let texte=[],suma=0,nr=0;
+  for(const c of bucatele(taie(img,b))){const r=await citestePanza(m,c);if(r.text)texte.push(r.text);suma+=r.suma;nr+=r.nr}
+  return {text:texte.join(" "),conf:nr?suma/nr:0};
+}
+function rotit(sursa,sferturi){
+  const c=panza(sferturi%2?sursa.height:sursa.width,sferturi%2?sursa.width:sursa.height),g=c.getContext("2d");
+  g.translate(c.width/2,c.height/2);g.rotate(sferturi*Math.PI/2);g.drawImage(sursa,-sursa.width/2,-sursa.height/2);return c;
+}
+/* Citește toată poza. Întoarce textele cu poziția lor, după ce poza a fost îndreptată. */
+async function citestePoza(poza,progres){
+  const m=await porneste();
+  progres("Caut textul");
+  let img=poza,cutii=await gaseste(m,img,1920),intoarsa=0;
+  const lungi=()=>cutii.filter(b=>b.w>b.h*2);
+  const culcate=()=>lungi().filter(b=>Math.abs(Math.sin(b.a))>.7).length>lungi().length/2;
+  const intoarce=async s=>{img=rotit(img,s);intoarsa=(intoarsa+s)%4;cutii=await gaseste(m,img,1920)};
+  if(cutii.length&&culcate()) await intoarce(1);
+  // cu susul în jos? se compară cât de sigur citește câteva rânduri în ambele sensuri
+  const proba=lungi().sort((a,b)=>b.w-a.w).slice(0,4);
+  let drept=0,invers=0;
+  for(const b of proba){drept+=(await citesteCutie(m,img,b)).conf;invers+=(await citesteCutie(m,img,{...b,a:b.a+Math.PI,linie:b.linie&&[...b.linie].reverse()})).conf}
+  if(invers>drept*1.05) await intoarce(2);
+  const texte=[];
+  for(let i=0;i<cutii.length;i++){
+    if(i%8===0){progres("Citesc "+i+" din "+cutii.length);await new Promise(r=>setTimeout(r))}
+    const b=cutii[i],r=await citesteCutie(m,img,b);
+    if(r.text&&r.conf>.5) texte.push({...b,...r});
+  }
+  texte.forEach(t=>t.text=t.text.replace(/[åã]/g,"ă").replace(/[ÅÃ]/g,"Ă"));
+  return {img,intoarsa,texte};
+}
+/* așază bucățile în ordinea de citire; înclinarea generală a pozei este scoasă din calcul */
+function randuri(texte){
+  const ung=texte.filter(t=>t.w>t.h*3).map(t=>t.a).sort((a,b)=>a-b),a=ung[ung.length>>1]||0,cs=Math.cos(a),sn=Math.sin(a);
+  const piese=texte.map(t=>{const u=t.x*cs+t.y*sn,v=-t.x*sn+t.y*cs;return {text:t.text,x0:u-t.w/2,x1:u+t.w/2,y0:v-t.h*.3,y1:v+t.h*.3,c:v,h:t.h*.6}})
+    .sort((p,q)=>p.c-q.c);
+  const R=[];
+  for(const p of piese){
+    const r=R.find(r=>Math.abs(r[r.length-1].c-p.c)<Math.min(p.h,r[r.length-1].h)*.6);
+    r?r.push(p):R.push([p]);
+  }
+  R.forEach(r=>r.sort((p,q)=>p.x0-q.x0));
+  return R;
+}
+/* tabelul: fiecare cifră se leagă de eticheta din stânga, aflată pe aceeași linie (cu tot cu înclinare) */
+function tabelar(texte){
+  const cifra=t=>/^\s*[<>]?\s*\d/.test(t.text),etichete=texte.filter(t=>!cifra(t)&&/\p{L}{3}/u.test(t.text)),linii=new Map();
+  for(const v of texte.filter(cifra)){
+    let cea=null,scor=1e9;
+    for(const l of etichete){
+      const dx=v.x-l.x;if(dx<=0) continue;
+      const h=Math.min(l.h,v.h)*.6,dy=Math.abs(v.y-(l.y+Math.tan(l.a)*dx))/h,gol=Math.max(0,v.x-v.w/2-(l.x+l.w/2))/h;
+      const s=dy+gol/60;
+      if(dy<1&&s<scor){scor=s;cea=l}
+    }
+    if(cea) (linii.get(cea)||linii.set(cea,[]).get(cea)).push(v);
+  }
+  return etichete.sort((a,b)=>a.y-b.y).filter(l=>linii.has(l)).map(l=>l.text+" "+linii.get(l).sort((a,b)=>a.x-b.x).map(v=>v.text).join(" ")).join("\n");
+}
+const SFARSIT=/certificat|pentru\s+detalii|se\s+(con[s5]um|p[ăaâ]str)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)\b|distribu|importator/i;
+/* Lista de ingrediente e un paragraf într-o coloană: o urmărim de la "Ingrediente" în jos și
+   lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare. */
+function lista(R){
   const bucati=[];
-  for(const l of lines){ // un rând se rupe acolo unde e un gol mare între cuvinte
-    let cur=null;
-    for(const w of l.words){
-      const b=w.bbox,h=l.bbox.y1-l.bbox.y0;
-      if(cur&&b.x0-cur.x1<=1.4*Math.min(h,cur.h)){cur.text+=" "+w.text;cur.x1=b.x1;cur.y0=Math.min(cur.y0,b.y0);cur.y1=Math.max(cur.y1,b.y1)}
-      else{cur={text:w.text,x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,h:b.y1-b.y0};bucati.push(cur)}
+  for(const r of R){let cur=null;
+    for(const p of r){
+      if(cur&&p.x0-cur.x1<=1.6*Math.min(p.h,cur.h)){cur.text+=" "+p.text;cur.x1=p.x1}
+      else bucati.push(cur={...p});
     }
   }
-  bucati.forEach(c=>c.h=c.y1-c.y0);
+  bucati.sort((a,b)=>a.c-b.c);
   const start=bucati.find(c=>/ngredient/i.test(c.text));
   if(!start) return null;
-  const inalt=bucati.map(c=>c.h).sort((a,b)=>a-b),h=Math.min(start.h,inalt[inalt.length>>1]*1.4);
-  const alese=[start];let ult=start;
-  for(const c of bucati.filter(c=>c!==start&&c.y0>start.y0+h*.3).sort((a,b)=>a.y0-b.y0)){
-    if(c.y0-ult.y1>h*1.6) break;                       // paragraful s-a terminat
-    if(Math.abs(c.x0-ult.x0)>h*4||c.y0<ult.y0+h*.4) continue; // altă coloană
+  const h=start.h,alese=[start];let ult=start;
+  for(const c of bucati){
+    if(c===start||c.c<=ult.c+h*.4) continue;
+    if(c.c-ult.c>h*2.8) break;            // paragraful s-a terminat
+    if(Math.abs(c.x0-ult.x0)>h*5) continue; // altă coloană
     alese.push(c);ult=c;
     if(SFARSIT.test(c.text)) break;
   }
-  return {alese,h,text:alese.map(c=>c.text).join("\n")};
-}
-function gasesteLista(lines,panzaL,panzaH){
-  const m=30,col=coloana(lines);
-  if(!col||col.alese.length<2) return null;
-  const {alese,h}=col;
-  const x0=Math.min(...alese.map(c=>c.x0))-h*.6,x1=Math.max(...alese.map(c=>c.x1))+h*.6;
-  const y0=alese[0].y0-h*.8,y1=Math.max(...alese.map(c=>c.y1))+h*.5;
-  const fx=v=>Math.max(0,Math.min(1,(v-m)/(panzaL-2*m))),fy=v=>Math.max(0,Math.min(1,(v-m)/(panzaH-2*m)));
-  return {x:fx(x0),y:fy(y0),w:fx(x1)-fx(x0),h:fy(y1)-fy(y0)};
-}
-/* zona tabelului nutrițional, ca să fie recitită mărită */
-function gasesteTabel(lines,panzaL,panzaH){
-  const m=30,rand=lines.filter(l=>/nutri[țt]|valori medii|gr[ăa]sim|glucide|zaharur|proteine|energetic/i.test(l.text)&&!/ngredient/i.test(l.text));
-  if(rand.length<3) return null;
-  const h=rand.map(l=>l.bbox.y1-l.bbox.y0).sort((a,b)=>a-b)[rand.length>>1];
-  const x0=Math.min(...rand.map(l=>l.bbox.x0))-h,x1=Math.max(...rand.map(l=>l.bbox.x1))+h;
-  const y0=Math.min(...rand.map(l=>l.bbox.y0))-h,y1=Math.max(...rand.map(l=>l.bbox.y1))+h*4;
-  const fx=v=>Math.max(0,Math.min(1,(v-m)/(panzaL-2*m))),fy=v=>Math.max(0,Math.min(1,(v-m)/(panzaH-2*m)));
-  return {x:fx(x0),y:fy(y0),w:fx(x1)-fx(x0),h:fy(y1)-fy(y0)};
+  return alese.map(c=>c.text).join("\n");
 }
 /* păstrează doar lista: de la "Ingrediente" până la instrucțiunile de păstrare */
 function curata(text){
   const a=text.search(/[il1]ngrediente?\w*\s*[:;.]/i);
-  let t=(a>=0?text.slice(a):text).replace(/\s*\|[^\n]*/g,""); // după "|" e altă coloană de pe ambalaj
+  let t=a>=0?text.slice(a):text;
   const b=t.search(SFARSIT);
   if(b>20) t=t.slice(0,b).replace(/\s*\bA\s*$/i,"");
   return t.trim();

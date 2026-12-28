@@ -5,7 +5,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LABEL={sigur:"Sigur de consumat",atentie:"Cu moderație",periculos:"Mai bine evită",nestiut:"Nu pot decide"};
 const TAG={sigur:"Sigur",atentie:"Atenție",periculos:"Risc",nestiut:"?"};
 const R=["sigur","atentie","periculos"];
-let items=load("istoric",[]),profil=load("profil",[]),worker=null;
+let items=load("istoric",[]),profil=load("profil",[]);
 
 for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object.entries(ALERGENI).map(([k,v])=>[k,"Alergie: "+v])]){
   const l=el("label"),c=el("input");c.type="checkbox";c.checked=profil.includes(k);
@@ -13,11 +13,11 @@ for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object
   l.append(c,el("span",null,v));$("checks").append(l);
 }
 
-let poza=null,zona={x:0,y:0,w:1,h:1};
-const CHEI=["gras","sat","zah","sare"];
+let poza=null,zona={x:0,y:0,w:1,h:1},curent=null;
+const CHEI=["kj","gras","sat","gluc","zah","fibre","prot","sare"];
 function punValori(v){
   CHEI.forEach(k=>$("v_"+k).value=v[k]==null?"":String(v[k]).replace(".",","));
-  $("v_bautura").checked=!!v.bautura;$("nutri").open=CHEI.some(k=>v[k]!=null);
+  $("v_bautura").checked=!!v.bautura;
 }
 function iauValori(){
   const v={bautura:$("v_bautura").checked};
@@ -43,10 +43,10 @@ async function alege(input){
   pregatit();
 }
 function pregatit(){
-  punValori({});
+  punValori({});curent=null;
   zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value="";$("result").hidden=true;
-  $("status").textContent="Apasă Citește. Dacă nu găsește lista, trage cu degetul un dreptunghi peste ea.";
   $("crop").scrollIntoView({behavior:"smooth"});
+  $("read").onclick(); // citește și analizează singură
 }
 $("cam").onchange=e=>alege(e.target);
 
@@ -54,7 +54,6 @@ $("cam").onchange=e=>alege(e.target);
 let flux=null;
 function inchideCamera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$("video").srcObject=null;$("camera").hidden=true}
 $("open").onclick=async()=>{
-  if(worker){worker.terminate();worker=null} // eliberează memoria
   try{
     flux=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:2560},height:{ideal:1440}}});
     $("video").srcObject=flux;$("camera").hidden=false;await $("video").play();
@@ -79,89 +78,61 @@ $("preview").onpointermove=e=>{
 $("preview").onpointerup=$("preview").onpointercancel=()=>{
   start=null;if(zona.w<.05||zona.h<.02){zona={x:0,y:0,w:1,h:1};deseneaza()}
 };
-function rotit(sursa,sferturi){
-  const c=document.createElement("canvas"),lat=sferturi%2;
-  c.width=lat?sursa.height:sursa.width;c.height=lat?sursa.width:sursa.height;
-  const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.rotate(sferturi*Math.PI/2);g.drawImage(sursa,-sursa.width/2,-sursa.height/2);return c;
-}
-function zonaRotita(z,sferturi){for(let i=0;i<sferturi;i++)z={x:1-z.y-z.h,y:z.x,w:z.h,h:z.w};return z}
 $("rotate").onclick=()=>{poza=rotit(poza,1);zona={x:0,y:0,w:1,h:1};deseneaza()};
-/* orientarea se află pe o bucată din mijloc: de câteva ori mai rapid decât pe toată poza */
-async function orienteaza(){
-  let best={s:0,n:-1};
-  for(const s of [0,3,1,2]){
-    const z=zonaRotita(zona,s),mijloc={x:z.x+z.w*.25,y:z.y+z.h*.3,w:z.w*.5,h:z.h*.4};
-    const {data}=await worker.recognize(variante(rotit(poza,s),mijloc,1700)[0]());
-    const n=data.words.filter(w=>w.confidence>70&&/^\p{L}{4,}/u.test(w.text)).length;
-    if(n>best.n) best={s,n};
-    if(n>=8) break;
-  }
-  return best.s;
-}
-let anulat=false,ceas=null;
+let anulat=false,ceas=null,sesiune=0;
 function lock(v){["open","cam","gal","go","read","rotate"].forEach(i=>$(i).disabled=v);$("stop").hidden=!v}
-$("stop").onclick=()=>{anulat=true;clearInterval(ceas);if(worker){worker.terminate();worker=null}lock(false);$("status").textContent="Oprit."};
+$("stop").onclick=()=>{anulat=true;sesiune++;clearInterval(ceas);lock(false);$("status").textContent="Oprit."};
 $("read").onclick=async()=>{
-  anulat=false;lock(true);
+  anulat=false;lock(true);const eu=++sesiune;
   let etapa="Pregătesc citirea";const t0=Date.now(),
   scrie=()=>$("status").textContent=etapa+"… "+Math.round((Date.now()-t0)/1000)+" s";
   scrie();ceas=setInterval(scrie,1000);
-  let best=null;
-  const citestePoza=async(c)=>{
-    const {data}=await worker.recognize(c);
-    const col=coloana(data.lines),t=curata(col&&col.alese.length>1?col.text:data.text),p=scor(t,data.confidence),a=analizeaza(t,[]);
-    if(!best||p>best.p){best={t,p,c:data.confidence,n:a.ing.length};if(a.ing.length>=2){$("text").value=t}} // textul apare imediat
-    return {data,bun:(a.ing.length>=6&&a.necunoscute.length<=3)||(data.confidence>80&&a.ing.length>0&&!a.necunoscute.length&&/ngredient/i.test(t))};
-  };
   try{
-    if(!worker){
-      const base=new URL("lib/",location.href).href;
-      worker=await Tesseract.createWorker("ron",1,{workerPath:base+"worker.min.js",corePath:base.slice(0,-1),langPath:base.slice(0,-1)});
-    }
-    etapa="Văd cum e întoarsă poza";
-    const s=await orienteaza();
-    if(s){zona=zonaRotita(zona,s);poza=rotit(poza,s);deseneaza()}
-    etapa="Caut lista de ingrediente";
-    const aleasa=zona.w<1||zona.h<1;
-    const c=variante(poza,zona,2200)[0]();
-    let r=await citestePoza(c);
-    let tabel=valori(r.data.text);
-    const zt=!aleasa&&gasesteTabel(r.data.lines,c.width,c.height);
-    if(zt){
-      etapa="Citesc tabelul nutrițional";
-      for(const fa of variante(poza,zt,1800).slice(0,2)){
-        const {data}=await worker.recognize(fa());
-        tabel={...valori("valori medii 100 g\n"+data.text),...tabel};
-        if(["sat","zah","sare"].every(k=>tabel[k]!=null)) break;
-      }
-    }
-    punValori(tabel);
-    const lista=!aleasa&&gasesteLista(r.data.lines,c.width,c.height);
-    if(lista){zona=lista;deseneaza()}
-    if(!r.bun||lista){ // lista găsită se recitește mărită
-      etapa="Citesc lista";
-      const v=variante(poza,zona,2600);
-      if(lista||aleasa) r=await citestePoza(v[0]());
-      await citestePoza(v[1]()); // a doua citire: prima poate sări un rând
-      if(lista&&!aleasa) await citestePoza(v[2]());
-    }
-    const slab=!best||(best.c<60&&best.n<2&&!(best.n&&/ngredient/i.test(best.t))); // unele produse au un singur ingredient
-    $("text").value=slab?"":best.t;
-    $("status").textContent=slab?"N-am putut citi. Apropie telefonul până lista umple ecranul și încearcă din nou.":"Gata în "+Math.round((Date.now()-t0)/1000)+" s. Verifică textul, apoi apasă Analizează."+(CHEI.some(k=>$("v_"+k).value)&&!CHEI.every(k=>$("v_"+k).value)?" Din tabel n-am citit toate valorile: completează-le pe cele goale.":"");
-    if(!slab)$("text").scrollIntoView({behavior:"smooth",block:"center"});
+    // doar zona aleasă, dacă ai tras un dreptunghi
+    const c=document.createElement("canvas");
+    c.width=Math.max(32,Math.round(poza.width*zona.w));c.height=Math.max(32,Math.round(poza.height*zona.h));
+    c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
+    const rez=await citestePoza(c,e=>{if(eu!==sesiune) throw new Error("oprit");etapa=e;scrie()});
+    if(eu!==sesiune) return;
+    if(rez.intoarsa){poza=rotit(poza,rez.intoarsa);zona={x:0,y:0,w:1,h:1};deseneaza()}
+    const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n"),col=lista(R);
+    const text=curata(col||tot);
+    $("text").value=text;
+    punValori(valori(tot,tabelar(rez.texte)));
+    if(text){
+      lock(false);$("go").onclick();
+      $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s."+(col?"":" N-am găsit cuvântul „Ingrediente”, deci verifică textul citit.");
+    }else $("status").textContent="N-am putut citi. Apropie telefonul până eticheta umple ecranul și fă altă poză.";
   }catch(e){
-    if(!anulat){if(worker){worker.terminate();worker=null}$("status").textContent="Nu am putut citi poza. Încearcă din nou."}
+    if(eu===sesiune){console.error(e);$("status").textContent="Nu am putut citi poza. Închide aplicația și încearcă din nou."}
   }
-  if(!anulat){clearInterval(ceas);lock(false)}
+  if(eu===sesiune){clearInterval(ceas);lock(false)}
 };
-$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null;punValori({})};
+$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null;curent=null;punValori({})};
 
+function cardNS(n){
+  const d=el("div","ns");d.append(el("p","ns-titlu","Nutri-Score"));
+  if(n.suspect){d.append(el("p","mute","Nu îl calculez: cifrele citite din tabel se contrazic. Deschide „Valorile citite din tabel”, compară cu ambalajul, corectează și apasă Analizează."));return d}
+  if(!n.litera){d.append(el("p","mute","Nu îl pot calcula: în poză nu se văd "+n.lipsa.join(", ")+" din tabelul nutrițional. Fă o poză în care se vede tot tabelul."));return d}
+  const sc=el("div","ns-scara");for(const l of "ABCDE") sc.append(el("span","ns-"+l+(l===n.litera?" ales":""),l));
+  sc.setAttribute("aria-label","Nutri-Score "+n.litera);d.append(sc);
+  const note=["calculat din tabel cu formula din 2023"];
+  if(n.puncte!=null) note.push(n.puncte+" puncte (mai puține e mai bine)");
+  if(n.grasimeNuci) note.push("categoria grăsimi, nuci și semințe");
+  if(n.bautura) note.push("categoria băuturi");
+  if(n.branza) note.push("categoria brânzeturi");
+  if(n.carneRosie) note.push("categoria carne roșie");
+  if(n.fructe) note.push("fructe și legume: "+n.fructe+"%");
+  if(n.faraFibre) note.push("fibrele nu sunt în tabel, deci s-au luat 0");
+  d.append(el("p","mute",note.join(" · ")+"."));return d;
+}
 function show(it){
   const r=it.r,box=$("result");box.hidden=false;box.replaceChildren();
   const head=el("section","card verdict "+r.verdict);
   const tip=r.tip||"aliment";
   head.append(el("h2",null,it.nume),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
   if(r.nota!=null){const sc=el("p","scor");sc.append("Scor ",el("strong",null,String(r.nota))," din 100"+(r.orientativ?" (orientativ)":""));head.append(sc)}
+  if(r.ns) head.append(cardNS(r.ns));
   head.append(el("p",null,r.explicatie||"Nu am recunoscut niciun ingredient. Verifică textul."));box.append(head);
   if(tip==="detergent") box.append(el("p","card","La orice detergent: ține-l departe de copii, nu-l înghiți și nu amesteca produse între ele."));
   const note=(t,x,cls)=>{const s=el("section","card "+cls);s.append(el("h3",null,t),el("p",null,x));box.append(s)};
@@ -183,7 +154,7 @@ function drawHistory(){
   $("history").replaceChildren(...items.map(it=>{
     const row=el("div","hist"),open=el("button","open"),del=el("button",null,"Șterge"),name=el("span",null,it.nume);
     name.append(el("br"),el("small","mute",new Date(it.at).toLocaleDateString("ro-RO")));
-    open.append(name,el("span","tag "+it.r.verdict,(it.r.nota!=null?it.r.nota+"/100 · ":"")+TAG[it.r.verdict]));
+    open.append(name,el("span","tag "+it.r.verdict,(it.r.ns&&it.r.ns.litera?it.r.ns.litera+" · ":"")+(it.r.nota!=null?it.r.nota+"/100 · ":"")+TAG[it.r.verdict]));
     open.onclick=()=>{show(it);$("result").scrollIntoView()};
     del.onclick=()=>{
       if(del.textContent==="Șterge"){del.textContent="Sigur?";setTimeout(()=>del.textContent="Șterge",3000);return}
@@ -194,6 +165,8 @@ function drawHistory(){
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
   const it={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r:analizeaza(t,profil,$("tip").value,iauValori())};
+  if(poza&&curent){it.nume=$("nume").value.trim()||curent.nume;items=items.filter(x=>x!==curent)}
+  curent=poza?it:null;
   show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();$("status").textContent="";
   $("result").scrollIntoView({behavior:"smooth"});
 };
