@@ -239,7 +239,7 @@ function show(it){
   if(r.alergeni.length) note("Alergeni",r.alergeni.join(", "),"");
   if(r.urme.length) note("Poate conține urme de",r.urme.join(", "),"");
   if(r.tabel&&r.tabel.length) note("Valori nutriționale",r.tabel.map(x=>x.nume+": "+String(x.g).replace(".",",")+" g ("+["puțin","mediu","mult"][x.nivel]+")").join(" · "),"");
-  box.append(el("h2",null,"Ingrediente recunoscute ("+r.ing.reduce((s,i)=>s+(tip==="aliment"?1:i.afisat.split(", ").length),0)+")"));
+  box.append(el("h2",null,"Ingrediente recunoscute ("+r.ing.reduce((s,i)=>s+i.afisat.split(", ").length,0)+")"));
   for(const i of r.ing){
     const d=el("details","ing "+R[i.risc]),s=el("summary"),dl=el("dl");
     s.append(el("span",null,i.afisat),el("span","tag",TAG[R[i.risc]]));

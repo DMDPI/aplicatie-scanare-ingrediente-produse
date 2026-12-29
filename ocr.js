@@ -153,11 +153,15 @@ function tabelar(texte){
   const abatereY=(l,v,p)=>Math.abs(v.y-l.y-p*(v.x-l.x))/(Math.min(l.h,v.h)*.6);
   // înclinarea tabelului: cea la care cele mai multe cifre cad în dreptul unei etichete
   // (cuvintele scurte au unghi nesigur, iar pe sticle rândurile se curbează)
-  let panta=0,maxim=-1;
-  for(let p=-.2;p<=.2001;p+=.005){
+  // pe un tabel lat, o înclinare greșită mută cifrele exact cu un rând; rândurile lungi arată înclinarea reală
+  const lungi=texte.filter(t=>t.w>t.h*5&&Math.abs(t.a)<.35).sort((a,b)=>a.a-b.a);
+  let jum=lungi.reduce((s,t)=>s+t.w,0)/2,reper=0;
+  for(const t of lungi){jum-=t.w;if(jum<=0){reper=Math.tan(t.a);break}}
+  let panta=reper,maxim=-1e9;
+  for(let p=reper-.1;p<=reper+.1001;p+=.005){
     let s=0;
     for(const v of cifre){let m=0;for(const l of etichete){const dx=v.x-l.x;if(dx>0&&dx<v.h*20) m=Math.max(m,Math.exp(-((abatereY(l,v,p)*2.5)**2)))}s+=m}
-    s-=Math.abs(p)*.01;
+    s-=cifre.length*8*Math.abs(p-reper);
     if(s>maxim){maxim=s;panta=p}
   }
   for(const v of cifre){
