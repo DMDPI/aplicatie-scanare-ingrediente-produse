@@ -182,8 +182,8 @@ $("read").onclick=async()=>{
       if(rez.intoarsa&&!i&&!taiata){poza=rotit(poza,rez.intoarsa);if(lot.length) lot[0]=poza;deseneaza()}
       const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n");
       let l=lista(R);
-      if(!l) l=compozitie(tot);
-      const nou=valori(tot,tabelar(rez.texte));
+      if(!l) l=compozitie(tot)||unic(R);
+      const nou=valoriPoza(rez.texte,tot);
       v={...nou,...v,bautura:!!(v.bautura||nou.bautura)};
       // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
       if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}

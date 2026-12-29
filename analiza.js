@@ -3,10 +3,10 @@ const ALERGENI={gluten:"Gluten",lapte:"Lapte / lactoză",ou:"Ou",soia:"Soia",ara
 const CONDITII={diabet:["Diabet","z","conține zaharuri"],tensiune:["Hipertensiune","s","conține sare adăugată"],rinichi:["Boală de rinichi","f k s","conține fosfați, potasiu sau sare"],piele:["Piele sensibilă sau eczemă","i parfum formaldehida","conține substanțe iritante sau alergene"],parfum:["Alergie la parfumuri","parfum","conține parfum sau alergeni din parfum"],sarcina:["Sarcină","p","conține ceva de evitat sau limitat în sarcină"],pku:["Fenilcetonurie","q","conține aspartam (sursă de fenilalanină)"],copil:["Pentru un copil","c p","conține coloranți sau stimulente nerecomandate copiilor"]};
 
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const DIA=Object.fromEntries("iodata:iodată,hidrogenata:hidrogenată,nehidrogenata:nehidrogenată,alba:albă,rosie:roșie,ciocolata:ciocolată,seminte:semințe,malt:malț,saruri:săruri,carbonati:carbonați,glucoza:glucoză,fructoza:fructoză,lecitina:lecitină,inulina:inulină,spirulina:spirulină,melasa:melasă,marar:mărar,nucsoara:nucșoară,cuisoare:cuișoare,naut:năut,cirese:cireșe,visine:vișine,lamai:lămâi,lamaie:lămâie,merisoare:merișoare,sorici:șorici,sange:sânge,membrana:membrană,untura:untură,cascaval:cașcaval,margarina:margarină,gelatina:gelatină,vanilina:vanilină,aroma:aromă,guma:gumă,ceara:ceară,maia:maia,fasole:fasole,zahir:zahăr,zahdr:zahăr,agenti:agenți,suprafata:suprafață,inalbitori:înălbitori,inalbitor:înălbitor,compusi:compuși,cuaternari:cuaternari,fosfonati:fosfonați,zeoliti:zeoliți,sapun:săpun,soda:sodă,caustica:caustică,stralucitori:strălucitori,butoxietanol:butoxietanol,clorura:clorură,zahar:zahăr,faina:făină,grau:grâu,grasime:grăsime,vegetala:vegetală,oua:ouă,branza:brânză,smantana:smântână,frisca:frișcă,lamaie:lămâie,rosii:roșii,capsuni:căpșuni,zmeura:zmeură,otet:oțet,carbune:cărbune,rosu:roșu,sfecla:sfeclă,ceara:ceară,secara:secară,ovaz:ovăz,gris:griș,telina:țelină,mustar:muștar,peste:pește,apa:apă,carbogazoasa:carbogazoasă,minerala:minerală,rapita:rapiță,masline:măsline,grasimi:grăsimi,fosfati:fosfați,difosfati:difosfați,polifosfati:polifosfați,cafeina:cafeină,taurina:taurină,chinina:chinină,aroma:aromă,celuloza:celuloză,mălai:mălai,malai:mălai,guma:gumă,capra:capră,scortisoara:scorțișoară,drojdie:drojdie,patrunjel:pătrunjel".split(",").map(x=>x.split(":")));
+const DIA=Object.fromEntries("fir:fier,sulfi:sulfiți,sulfit:sulfiți,integrala:integrală,naturala:naturală,gris:griș,iodura:iodură,iodata:iodată,hidrogenata:hidrogenată,nehidrogenata:nehidrogenată,alba:albă,rosie:roșie,ciocolata:ciocolată,seminte:semințe,malt:malț,saruri:săruri,carbonati:carbonați,glucoza:glucoză,fructoza:fructoză,lecitina:lecitină,inulina:inulină,spirulina:spirulină,melasa:melasă,marar:mărar,nucsoara:nucșoară,cuisoare:cuișoare,naut:năut,cirese:cireșe,visine:vișine,lamai:lămâi,lamaie:lămâie,merisoare:merișoare,sorici:șorici,sange:sânge,membrana:membrană,untura:untură,cascaval:cașcaval,margarina:margarină,gelatina:gelatină,vanilina:vanilină,aroma:aromă,guma:gumă,ceara:ceară,maia:maia,fasole:fasole,zahir:zahăr,zahdr:zahăr,agenti:agenți,suprafata:suprafață,inalbitori:înălbitori,inalbitor:înălbitor,compusi:compuși,cuaternari:cuaternari,fosfonati:fosfonați,zeoliti:zeoliți,sapun:săpun,soda:sodă,caustica:caustică,stralucitori:strălucitori,butoxietanol:butoxietanol,clorura:clorură,zahar:zahăr,faina:făină,grau:grâu,grasime:grăsime,vegetala:vegetală,oua:ouă,branza:brânză,smantana:smântână,frisca:frișcă,lamaie:lămâie,rosii:roșii,capsuni:căpșuni,zmeura:zmeură,otet:oțet,carbune:cărbune,rosu:roșu,sfecla:sfeclă,ceara:ceară,secara:secară,ovaz:ovăz,gris:griș,telina:țelină,mustar:muștar,peste:pește,apa:apă,carbogazoasa:carbogazoasă,minerala:minerală,rapita:rapiță,masline:măsline,grasimi:grăsimi,fosfati:fosfați,difosfati:difosfați,polifosfati:polifosfați,cafeina:cafeină,taurina:taurină,chinina:chinină,aroma:aromă,celuloza:celuloză,mălai:mălai,malai:mălai,guma:gumă,capra:capră,scortisoara:scorțișoară,drojdie:drojdie,patrunjel:pătrunjel".split(",").map(x=>x.split(":")));
 /* forma de comparat: fără cratime și cuvinte de legătură ("floarea-soarelui", "extract din/de malț") */
 const canon=s=>s.replace(/-/g," ").replace(/\b(de|din|cu)\b/g," ").replace(/\s+/g," ").trim();
-const frumos=s=>{const t=s.replace(/[a-z]+/g,w=>DIA[w]||w).replace("cera albă","cera alba");return t[0].toUpperCase()+t.slice(1)};
+const frumos=s=>{const t=s.replace(/[a-z]+/g,w=>DIA[w]||w).replace("cera albă","cera alba").replace(/(vitamina )([a-z]\d*)$/,(m,a,b)=>a+b.toUpperCase());return t[0].toUpperCase()+t.slice(1)};
 function construieste(db){
   const index=[],codes={};
   db.forEach(r=>{
@@ -42,7 +42,7 @@ function aproape(seg,index){
       if(/^ne/.test(s)!==/^ne/.test(n)) continue;
       const d=distanta(s,n);
       if(d>max) continue;
-      if(d<dmin){dmin=d;best=[nume,o];dublu=false}else if(d===dmin&&o!==best[1]) dublu=true;
+      if(d<dmin){dmin=d;best=[nume,o,n];dublu=false}else if(d===dmin&&o!==best[1]&&!best[2].includes(n)) dublu=true;
     }
   }
   return dublu?null:best;
@@ -56,7 +56,7 @@ function valori(text,perechi){
   if(!/(medii|per|pe|la|pentru)\W{0,4}100|100\s*(g|m[l1|]|£)/.test(t)) return {};
   const v={},intreg={};
   // i, l și 1 se confundă des la citire ("Grăsiml")
-  const NUME=[["gras","\\bgras[il1]m[il1]\\b"],["sat","satura\\w*"],["gluc","\\bg[il1]uc[il1]de\\b"],["zah","zaharur[il1]\\b"],["fibre","\\bf[il1]bre\\b"],["prot","\\bprote[il1]ne\\b"],["sare","\\bsare\\b"]];
+  const NUME=[["gras","\\bgras[il1]m[il1]\\b"],["sat","satura\\w*"],["gluc","\\b[gc][il1]uc[il1]de\\b"],["zah","zaharur[il1]\\b"],["fibre","\\bf[il1]bre\\b"],["prot","\\bprote[il1]ne\\b"],["sare","\\bsare\\b"]];
   for(const sursa of [p,t]) for(const [k,re] of NUME){
     if(v[k]!=null) continue;
     const m=sursa.match(new RegExp(re+(k==="sare"?"[\\s:.|/]{0,20}":"[^\\d\\n]{0,30}?")+"(\\d{1,3}(?:\\.\\d{1,3})?)(\\s*[gq]\\b)?"));
@@ -134,10 +134,13 @@ function analizeaza(text,profil,tip,nutritie){
   const {index:INDEX,codes:CODES}=SETURI[tip];
   let t=norm(text).replace(/-\s*\n\s*/g,"").replace(/\s+/g," ");
   const start=t.search(/(ingrediente?|ingredients|inci|compozitie)\s*:/);
-  if(start>=0) t=t.slice(start).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
+  const ro=t.search(/ingrediente\s*:/),start0=ro>=0?ro:start;
+  if(start>=0) t=t.slice(start0).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
-  t=t.split(/certificat|pentru detalii|vizitati|\bra\.org/)[0];
+  // "vitamine (B3, B5, D)" → numele fiecărei vitamine
+  t=t.replace(/vitamin[ae]\w*\s*\(([^)]*)\)?/g,(m,l)=>l.split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>/^[a-z]\d{0,2}$/.test(x)?"vitamina "+x:x).join(", "));
+  t=t.split(/certif\w*c|pentru detalii|vizitati|\bra\.org/)[0];
   t=t.replace(/\*?\s*origine\s*:?\s*din[^.]*(\.|$)/g," ");
   const parts=t.split(/poate contine|produs intr-o (?:unitate|fabrica)/);
   const main=parts[0].replace(/\be\s?150[1l]\b/g,"e150d").replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,"$1").replace(/\//g," ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
@@ -172,7 +175,7 @@ function analizeaza(text,profil,tip,nutritie){
     }
     if(!hit){const a=aproape(canon(seg),INDEX);if(a){add(a[1],a[0]);hit=true}}
     // categorii ("conservant", "colorant") fără nume nu sunt ingrediente
-    const left=rest.replace(/\b(conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
+    const left=rest.replace(/\b(substant\w*|mineral[ae]|vitamin[ae]|nehidrogenat\w*|extravirgin|conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
     if(!hit && left.length>2 && !/^agent/.test(seg)) necunoscute.push(seg);
     pos++;
   }

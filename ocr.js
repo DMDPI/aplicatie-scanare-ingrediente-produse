@@ -175,24 +175,30 @@ function tabelar(texte){
   }
   return etichete.sort((a,b)=>a.y-b.y).filter(l=>linii.has(l)).map(l=>l.text+" "+linii.get(l).sort((a,b)=>a.x-b.x).map(v=>v.text).join(" ")).join("\n");
 }
-const SFARSIT=/gmbh|made\s+in\b|fabricat\s+(de|[îi]n)|art\.\s*nr|www\.|certificat|pentru\s+detalii|se\s+(con[s5]um|p[ăaâ]str)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)\b|distribu|importator/i;
-/* Lista de ingrediente e un paragraf într-o coloană: o urmărim de la "Ingrediente" în jos și
-   lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare. */
-function lista(R){
+const SFARSIT=/gmbh|made\s+in\b|\bambalat\s+[îi]n|[țt]ara\s+de\s+origine|fabricat\s+(de|[îi]n)|art\.\s*nr|www\.|certif\w*c|pentru\s+detalii|se\s+(con[s5]um|p[ăaâ]str)|valori\s+nutri|declara[țt]ie|nr\.?\s*lot|produs\s+(de|pentru)\b|distribu|importator/i;
+function bucatiDin(R){
   const bucati=[];
   for(const r of R){let cur=null;
     for(const p of r){
-      if(cur&&p.x0-cur.x1<=1.6*Math.min(p.h,cur.h)){cur.text+=" "+p.text;cur.x1=p.x1}
-      else bucati.push(cur={...p});
+      if(cur&&p.x0-cur.x1<=1.6*Math.min(p.h,cur.h)){cur.text+=" "+p.text;cur.x1=p.x1;cur.piese.push(p)}
+      else bucati.push(cur={...p,piese:[p]});
     }
   }
-  bucati.sort((a,b)=>a.c-b.c);
+  return bucati.sort((a,b)=>a.c-b.c);
+}
+/* Lista de ingrediente e un paragraf într-o coloană: o urmărim de la "Ingrediente" în jos și
+   lăsăm afară ce e în lateral (tabel nutrițional) sau mai jos, după un spațiu mare. */
+function lista(R){
+  const bucati=bucatiDin(R);
   // antetul listei are două puncte; "Ingrediente precum vitamina E…" dintr-o reclamă nu e antet
   const cauta=re=>bucati.find(c=>re.test(c.text));
-  const start=cauta(/(ngredient\p{L}*|\binci\b|compozi[țt]ie)\s*[:;]/iu)
+  // pe ambalajele cu mai multe limbi, lista în română are prioritate
+  const start=cauta(/ngrediente\s*[:;]/i)||cauta(/(ngredient\p{L}*|\binci\b|compozi[țt]ie)\s*[:;]/iu)
     ||cauta(/^\W*\p{L}{0,8}ente\s*:/iu)           // pe ambalajele rotunde începutul poate fi ascuns ("…ente:")
     ||bucati.find(c=>/^\W*[il1]ngredient/i.test(c.text)&&!/precum|cum ar fi|naturale|active/i.test(c.text));
-  if(!start) return null;
+  return start?paragraf(bucati,start):null;
+}
+function paragraf(bucati,start){
   const h=start.h,alese=[start];let ult=start;
   for(const c of bucati){
     if(c===start||c.c<=ult.c+h*.4) continue;
@@ -201,7 +207,27 @@ function lista(R){
     alese.push(c);ult=c;
     if(SFARSIT.test(c.text)) break;
   }
-  return alese.map(c=>c.text).join("\n");
+  // marginea din dreapta a paragrafului: ce începe după ea e tabelul de alături
+  const late=alese.map(c=>c.piese.reduce((a,b)=>b.x1-b.x0>a.x1-a.x0?b:a)).filter(p=>p.x1-p.x0>p.h*15).map(p=>p.x1).sort((a,b)=>a-b),
+    margine=late.length>1?late[late.length>>1]-h*.5:Infinity;
+  return alese.map(c=>c.piese.filter(p=>p.x0<margine).map(p=>p.text).join(" ")).join("\n");
+}
+/* produs dintr-un singur ingredient ("Migdale. Poate conține urme de…"): lista lipsește, ingredientul e chiar numele */
+function unic(R){
+  const bucati=bucatiDin(R);
+  for(const start of bucati){
+    if(!/poate\s+con[țt]ine/i.test(start.text)&&!/^\W*RO\b/.test(start.text)) continue;
+    // numele poate fi pe rândul de deasupra
+    for(const s of [start,bucati.filter(c=>c.c<start.c&&start.c-c.c<start.h*3&&Math.abs(c.x0-start.x0)<start.h*5).pop()]){
+      if(!s) continue;
+      const t=paragraf(bucati,s).replace(/\s+/g," ").replace(/^\W*RO\b\W*/,"").replace(/ambalat[^.]*\./i,""),
+        nume=t.split(/[.:]|poate con/i)[0].trim();
+      if(nume.length<3||nume.length>60) continue;
+      const r=analizeaza("Ingrediente: "+nume,[],"aliment");
+      if(r.ing.length&&!r.necunoscute.length) return "Ingrediente: "+t;
+    }
+  }
+  return null;
 }
 /* detergenții și dezinfectanții nu scriu "Ingrediente", ci "Substanța activă", "Componență", "Compoziție" */
 function compozitie(tot){
@@ -219,7 +245,8 @@ function compozitie(tot){
 /* păstrează doar lista: de la "Ingrediente" până la instrucțiunile de păstrare */
 function curata(text){
   text=text.replace(/(^|\n)\W*\p{L}{0,8}ente\s*:/u,"$1Ingrediente:"); // început ascuns după curbură
-  let a=text.search(/([il1]ngredient\w*|\binci\b)\s*[:;]/i);
+  let a=text.search(/[il1]ngrediente\s*[:;]/i);
+  if(a<0) a=text.search(/([il1]ngredient\w*|\binci\b)\s*[:;]/i);
   if(a<0) a=text.search(/[il1]ngrediente?\w*\s*\./i);
   let t=a>=0?text.slice(a):text;
   const b=t.search(SFARSIT);
