@@ -2,15 +2,16 @@
    Etichetele pot avea mai multe rânduri (3-4 limbi), iar cifra stă lângă unul singur. De aceea urmărim
    coloana "la 100 g" de la energie în jos și o potrivim, în ordine, cu blocurile de etichete. */
 const NUTRIENTI=[
-  ["sat","saturati saturate saturated zasicene nasicene nasycene nasytene gesattigte saturi satures saturados"],
-  ["zah","zaharuri seceri sladkorji cukry sugars zuccheri zucker sucres cukrok azucares"],
-  ["gras","grasimi masti mascobe tuky grassi fats lipide lipides grasas"],
-  ["gluc","glucide ugljikohidrati ugljeni ogljikovi sacharidy carbohydrate carbohydrates carboidrati kohlenhydrate glucides szenhidrat"],
-  ["fibre","fibre vlakna vlaknina vlaknine fibra ballaststoffe"],
-  ["prot","proteine protein proteini proteins bjelancevine beljakovine bilkoviny bielkoviny belancevine eiweiss"],
-  ["sare","sare salt sale salz sol sul"]
+  ["sat","saturati saturate saturated zasicene nasicene nasycene nasytene gesattigte saturi satures saturados doymus telitett nasycone"],
+  ["zah","zaharuri seceri sladkorji cukry sugars zuccheri zucker sucres cukrok azucares seker sekerler cukor cukry"],
+  ["gras","grasimi masti mascobe tuky grassi fats lipide lipides grasas yag zsir tluszcz yndyrna"],
+  ["gluc","glucide ugljikohidrati ugljeni ogljikovi sacharidy carbohydrate carbohydrates carboidrati kohlenhydrate glucides szenhidrat karbonhidrat karbohidrate weglowodany"],
+  ["fibre","fibre vlakna vlaknina vlaknine fibra ballaststoffe lif rost blonnik"],
+  ["prot","proteine protein proteini proteins bjelancevine beljakovine bilkoviny bielkoviny belancevine eiweiss feherje bialko proteina"],
+  ["sare","sare salt sale salz sol sul so tuz kripe"]
 ].map(([k,l])=>[k,l.split(" ")]);
 function nutrient(text){
+  if(/\btrans\b/i.test(text)) return null;
   const w=norm(text).split(/[^a-z]+/).filter(Boolean);
   for(const [k,l] of NUTRIENTI)
     if(w.some(x=>l.some(n=>x===n||(n.length>=6&&Math.abs(x.length-n.length)<2&&x[1]&&distanta(x,n)<=(n.length>=9?2:1))))) return k;
@@ -97,11 +98,32 @@ function coloana(texte){
   alege(0,{kj},0);
   return cea&&cea.v;
 }
+/* perechi etichetă + cifră pe același rând, în orice limbă; energia și ca "572/2393" (kcal/kJ) */
+function peRanduri(texte,tot){
+  const v={},P=[];
+  for(const l of [...randuri(texte).map(r=>r.map(x=>x.text).join(" ")),...tabelar(texte).split("\n")]){
+    const m=l.match(/^(.*\p{L}.*?)\s([:<>]?\s*\d[^\p{L}]*.*)$/u);if(!m) continue;
+    const k=nutrient(m[1]);if(k&&!P.some(p=>p[0]===k)) P.push([k,m[2].trim(),/\(g\)/i.test(m[1])]);
+  }
+  const doua=P.filter(p=>p[1][0]===":").length>=3,zec=P.filter(p=>/\d[.,]\d/.test(p[1])).length>=P.length*.7;
+  for(let [k,s,unitate] of P){
+    if(doua&&/^1\d/.test(s)) s=s.slice(1); // ":8" citit "18"
+    // unitatea e deja în etichetă ("Proteine (g)"): ultima cifră nu poate fi un "g" citit greșit
+    if(unitate){const x=s.match(/\d+(?:[.,]\d+)?/);v[k]=+x[0].replace(",",".");continue}
+    const a=variante(s,zec).sort((a,b)=>a[1]-b[1])[0];if(a) v[k]=a[0];
+  }
+  const e=[...norm(tot).matchAll(/(\d{2,4}(?:[.,]\d)?)\s*(?:k\s?cal|k\s?j)?\s*[\/ ]\s*(\d{2,4}(?:[.,]\d)?)/g)].map(m=>[+m[1].replace(",","."),+m[2].replace(",",".")])
+    .map(([a,b])=>[Math.min(a,b),Math.max(a,b)]).find(([a,b])=>a>=10&&b/a>4.05&&b/a<4.32&&b!==8400);
+  if(e) v.kj=Math.round(e[1]);
+  return v;
+}
 /* tot ce se poate scoate din poză: citirea pe coloane sau, dacă iese mai puțin, cea pe rânduri */
 function valoriPoza(texte,tot){
-  const r=valori(tot,tabelar(texte)),c=coloana(texte);
-  if(!c||!/100/.test(tot)) return r;
+  let r=valori(tot,tabelar(texte));const c=coloana(texte);
+  if(!/100|(pentru|per|la)\s*10\b/i.test(tot)) return r;
   const scor=v=>["kj","gras","sat","gluc","zah","fibre","prot","sare"].filter(k=>v[k]!=null).length-(suspecte(v)?4:0)-(abatere(v)??.1)*5;
-  if(scor(c)<=scor(r)) return r;
+  const q=peRanduri(texte,tot);
+  if(scor(q)>scor(r)) r=r.bautura?{...q,bautura:true}:q;
+  if(!c||scor(c)<=scor(r)) return r;
   return r.bautura?{...c,bautura:true}:c;
 }

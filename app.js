@@ -182,13 +182,13 @@ $("read").onclick=async()=>{
       if(rez.intoarsa&&!i&&!taiata){poza=rotit(poza,rez.intoarsa);if(lot.length) lot[0]=poza;deseneaza()}
       const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n");
       let l=lista(R);
-      if(!l) l=compozitie(tot)||unic(R);
+      if(!l) l=compozitie(tot)||unic(R)||straina(R);
       const nou=valoriPoza(rez.texte,tot);
       v={...nou,...v,bautura:!!(v.bautura||nou.bautura)};
       // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
       if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}
-      else if(!text&&poze.length===1) text=curata(tot);
-      else if(!col&&i===poze.length-1&&!text) text=curata(tot);
+      // poza doar cu tabelul: restul textului nu sunt ingrediente
+      else if(!text&&i===poze.length-1&&["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>v[k]!=null).length<4) text=curata(tot);
     }
     adauga=false;
     $("text").value=text;
@@ -196,6 +196,12 @@ $("read").onclick=async()=>{
     if(text){
       lock(false);$("go").onclick();
       $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s."+(col?"":" N-am găsit cuvântul „Ingrediente”, deci verifică textul citit.");
+    }else if(["kj","gras","sat","gluc","zah","prot","sare"].some(k=>v[k]!=null)){
+      const r=analizeaza("-",profil,"aliment",iauValori());
+      r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie="În poză se vede tabelul, dar nu și ingredientele. Apasă „Mai fă o poză la același produs” și fotografiază lista.";
+      curent={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r};
+      show(curent);items=[curent,...items].slice(0,100);store("istoric",items);drawHistory();
+      $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s. Am citit doar tabelul nutrițional.";
     }else $("status").textContent="N-am putut citi. Apropie telefonul până eticheta umple ecranul și fă altă poză.";
   }catch(e){
     if(eu===sesiune){console.error(e);$("status").textContent="Nu am putut citi poza. Închide aplicația și încearcă din nou."}

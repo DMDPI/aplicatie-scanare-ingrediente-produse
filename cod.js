@@ -47,7 +47,7 @@ function dinOFF(p,tip="aliment"){
   const litera=/^[a-e]$/.test(p.nutriscore_grade||"")?p.nutriscore_grade.toUpperCase():null;
   const eticheta={gluten:"gluten",milk:"lapte",eggs:"ou",soybeans:"soia",peanuts:"arahide",nuts:"fructe cu coaja",fish:"peste",crustaceans:"crustacee",molluscs:"moluste","sesame-seeds":"susan",mustard:"mustar",celery:"telina","sulphur-dioxide-and-sulphites":"sulfiti",lupin:"lupin"};
   const lista=t=>(t||[]).map(x=>eticheta[x.replace(/^en:/,"")]).filter(Boolean);
-  return {tip,nume,text:ro,altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags)};
+  return {tip,nume,text:ro||(p.ingredients_text?"Ingredients: "+p.ingredients_text.replace(/_/g,"").replace(/^\s*\p{L}+\s*:\s*/u,"").trim():""),altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags)};
 }
 /* produsele găsite rămân pe telefon, ca să meargă și fără internet */
 async function cautaProdus(cod){

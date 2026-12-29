@@ -18,3 +18,12 @@ Prima variantă, care folosește Claude pentru analiză și rulează doar ca art
 
 ## Codul de bare
 `cod.js` citește codul cu `BarcodeDetector` sau, unde nu există, cu [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) din `cod/`. Numărul se caută în [Open Food Facts](https://world.openfoodfacts.org) și apoi în [Open Beauty Facts](https://world.openbeautyfacts.org) (date sub licența ODbL); căutarea cere internet, iar produsele găsite rămân pe telefon.
+
+## Dicționarul de ingrediente
+
+`dictionar.js` conține nume de ingrediente în mai multe limbi și provine din taxonomiile
+[Open Food Facts](https://world.openfoodfacts.org), © contribuitorii Open Food Facts, sub licența
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Fișierul derivat este oferit sub aceeași licență.
+
+Ingredientele noi se adaugă în `unelte/ingrediente.txt`, apoi se rulează `python3 unelte/genereaza.py FOLDER_CU_TAXONOMII`,
+care reface `db3.js` și `dictionar.js`. `unelte/verifica_alergeni.py` verifică alergenii din dicționar.

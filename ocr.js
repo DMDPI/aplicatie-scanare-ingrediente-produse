@@ -229,6 +229,21 @@ function unic(R){
   }
   return null;
 }
+/* fără listă în română: dintre listele în alte limbi o luăm pe cea în care recunoaștem cel mai mult */
+function straina(R){
+  const bucati=bucatiDin(R);let cea=null,max=0;
+  for(const s of bucati){
+    const m=norm(s.text).match(ANTET);if(!m) continue;
+    let t=paragraf(bucati,s).replace(/-\n/g,"-");
+    const i=norm(t).match(ANTET).index;
+    // norm păstrează lungimea doar aproximativ, deci tăiem la începutul cuvântului
+    t=t.slice(Math.max(0,t.lastIndexOf(" ",i+2)+1));
+    const g=norm(t).slice(12).search(GATA);if(g>=0) t=t.slice(0,g+12).trim();
+    const r=analizeaza(t,[],"aliment"),n=r.ing.length*2-r.necunoscute.length;
+    if(r.ing.length&&n>max){max=n;cea=t}
+  }
+  return cea;
+}
 /* detergenții și dezinfectanții nu scriu "Ingrediente", ci "Substanța activă", "Componență", "Compoziție" */
 function compozitie(tot){
   const t=tot.replace(/\s+/g," "),i=t.search(/substan[țt]\p{L}*\s+activ|compone?n[țt]\p{L}*\s*:|compozi[țt]ie\s*:|con[țt]ine\s*:\s*(?=[<>≥]?\s*\d|agen)/iu);
