@@ -27,3 +27,8 @@ Prima variantă, care folosește Claude pentru analiză și rulează doar ca art
 
 Ingredientele noi se adaugă în `unelte/ingrediente.txt`, apoi se rulează `python3 unelte/genereaza.py FOLDER_CU_TAXONOMII`,
 care reface `db3.js` și `dictionar.js`. `unelte/verifica_alergeni.py` verifică alergenii din dicționar.
+
+## Numele produsului
+
+`nume.js` ia denumirea de pe ambalaj (de obicei chiar înainte de „Ingrediente:”). Dacă într-o poză se vede codul de bare și există internet,
+numărul codului (doar el, nu poza) se caută în aceleași baze de date și de acolo vin marca și numele.

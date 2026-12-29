@@ -51,7 +51,7 @@ async function alege(input){
 }
 function pregatit(){
   const pastrat=adauga?$("text").value:"";
-  if(!adauga){punValori({});curent=null}
+  if(!adauga){punValori({});curent=null;if($("nume").value===numeAuto)$("nume").value="";numeAuto="";numeNota=0}
   zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value=pastrat;$("result").hidden=true;
   $("crop").scrollIntoView({behavior:"smooth"});
   $("read").onclick(); // citește și analizează singură
@@ -175,7 +175,7 @@ $("read").onclick=async()=>{
       c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
       poze=[c];
     }
-    let text=adauga?$("text").value:"",v=adauga?iauValori():{},col=false;
+    let text=adauga?$("text").value:"",v=adauga?iauValori():{},col=false,den=adauga&&numeAuto?{nume:numeAuto,nota:numeNota}:null;
     for(let i=0;i<poze.length;i++){
       const rez=await citestePoza(poze[i],e=>{if(eu!==sesiune) throw new Error("oprit");etapa=(poze.length>1?"Poza "+(i+1)+" din "+poze.length+": ":"")+e;scrie()});
       if(eu!==sesiune) return;
@@ -183,7 +183,9 @@ $("read").onclick=async()=>{
       const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n");
       let l=lista(R);
       if(!l) l=compozitie(tot)||unic(R)||straina(R);
-      const nou=valoriPoza(rez.texte,tot);
+      const nou=valoriPoza(rez.texte,tot),cifre=["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>nou[k]!=null).length;
+      const d=(!l&&cifre<3&&(poze.length>1||adauga)?numeDinFata(R):null)||numeDinPoza(R);
+      if(d&&(!den||d.nota>den.nota)) den=d;
       v={...nou,...v,bautura:!!(v.bautura||nou.bautura)};
       // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
       if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}
@@ -193,6 +195,7 @@ $("read").onclick=async()=>{
     adauga=false;
     $("text").value=text;
     punValori(v);
+    if(den) puneNume(den.nume,den.nota);
     if(text){
       lock(false);$("go").onclick();
       $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s."+(col?"":" N-am găsit cuvântul „Ingrediente”, deci verifică textul citit.");
@@ -206,8 +209,29 @@ $("read").onclick=async()=>{
   }catch(e){
     if(eu===sesiune){console.error(e);$("status").textContent="Nu am putut citi poza. Închide aplicația și încearcă din nou."}
   }
-  if(eu===sesiune){clearInterval(ceas);lock(false)}
+  if(eu===sesiune){clearInterval(ceas);lock(false);numeDinCod(eu)}
 };
+/* numele găsit singur; ce scrie omul în câmp rămâne neatins */
+let numeAuto="",numeNota=0;
+function puneNume(n,nota){
+  const c=$("nume");if(c.value.trim()&&c.value!==numeAuto) return false;
+  c.value=numeAuto=n;numeNota=nota;return true;
+}
+/* dacă se vede codul de bare în poză, marca și numele exact vin din Open Food Facts, după afișarea rezultatului */
+async function numeDinCod(eu){
+  const it=curent;if(!it) return;
+  try{
+    for(const c of lot.length?lot:[poza]){
+      const cod=await codDinPanza(c);if(!cod) continue;
+      const p=await cautaProdus(cod);if(eu!==sesiune||curent!==it) return;
+      if(!p||!p.nume) return;
+      const vechi=numeAuto;
+      if(!puneNume(p.nume,20)) return;
+      it.nume=p.nume;it.ghicit=false;if(vechi&&norm(vechi)!==norm(p.nume)) it.fel=vechi;
+      show(it);store("istoric",items);drawHistory();return;
+    }
+  }catch(e){console.warn(e)} // fără internet rămâne numele citit de pe ambalaj
+}
 $("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null;curent=null;punValori({})};
 
 function cardNS(n){
@@ -230,10 +254,11 @@ function show(it){
   const r=it.r,box=$("result");box.hidden=false;box.replaceChildren();
   const head=el("section","card verdict "+r.verdict);
   const tip=r.tip||"aliment";
-  head.append(el("h2",null,it.nume),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
+  head.append(el("h2",null,it.nume),...(it.fel?[el("p",null,it.fel)]:[]),el("p","mute",{aliment:"Aliment",cosmetic:"Cosmetic",detergent:"Detergent"}[tip]),el("p","big",r.verdict==="sigur"&&tip!=="aliment"?"Sigur de folosit":LABEL[r.verdict]));
+  if(it.ghicit&&poza&&it===curent) head.append(el("p","mute","Nu am găsit numele în poză. Fotografiază și fața ambalajului sau scrie numele mai jos și apasă Analizează."));
   if(r.nota!=null){const sc=el("p","scor");sc.append("Scor ",el("strong",null,String(r.nota))," din 100"+(r.orientativ?" (orientativ)":""));head.append(sc)}
   if(r.ns) head.append(cardNS(r.ns));
-  if(tip==="aliment"&&(poza||it.cod)&&it===curent){
+  if((tip==="aliment"||it.ghicit)&&(poza||it.cod)&&it===curent){
     const b=el("button",null,"📷 Mai fă o poză la același produs");b.type="button";b.onclick=altaPoza;
     if(r.necunoscute.length||!r.ing.length||(r.ns&&!r.ns.litera)) head.append(el("p","mute","La ambalaje rotunde sau cu tabelul pe altă față, mai fă o poză: le pun cap la cap."),b);
     else head.append(b);
@@ -274,8 +299,13 @@ function imbina(vechi,nou){
 }
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
-  const it={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r:analizeaza(t,profil,$("tip").value,iauValori())};
-  if(curent){it.nume=$("nume").value.trim()||curent.nume;items=items.filter(x=>x!==curent)}
+  const it={at:Date.now(),r:analizeaza(t,profil,$("tip").value,iauValori())};
+  it.nume=$("nume").value.trim()||numeDinIngrediente(it.r,t)||(curent?curent.nume:({cosmetic:"Cosmetic ",detergent:"Detergent "}[it.r.tip]||"Produs ")+(items.length+1));
+  it.ghicit=!$("nume").value.trim();
+  // "Zahăr" de pe ambalaj, dar "Zahăr pudră" în listă: rămâne numele mai exact
+  const din=numeDinIngrediente(it.r,t);
+  if(din&&numeAuto&&it.nume===numeAuto&&norm(din).startsWith(norm(numeAuto)+" ")){puneNume(din,numeNota);it.nume=din}
+  if(curent){if(curent.fel&&it.nume===curent.nume) it.fel=curent.fel;items=items.filter(x=>x!==curent)}
   curent=it;
   show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();$("status").textContent="";
   $("result").scrollIntoView({behavior:"smooth"});
