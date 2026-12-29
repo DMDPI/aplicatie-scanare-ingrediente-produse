@@ -55,7 +55,8 @@ function valori(text,perechi){
   const t=curat(text),p=curat(perechi);
   if(!/(medii|per|pe|la|pentru)\W{0,4}100|100\s*(g|m[l1|]|£)/.test(t)) return {};
   const v={},intreg={};
-  const NUME=[["gras","\\bgrasimi\\b"],["sat","satura\\w*"],["gluc","\\bglucide\\b"],["zah","zaharuri\\b"],["fibre","\\bfibre\\b"],["prot","\\bproteine\\b"],["sare","\\bsare\\b"]];
+  // i, l și 1 se confundă des la citire ("Grăsiml")
+  const NUME=[["gras","\\bgras[il1]m[il1]\\b"],["sat","satura\\w*"],["gluc","\\bg[il1]uc[il1]de\\b"],["zah","zaharur[il1]\\b"],["fibre","\\bf[il1]bre\\b"],["prot","\\bprote[il1]ne\\b"],["sare","\\bsare\\b"]];
   for(const sursa of [p,t]) for(const [k,re] of NUME){
     if(v[k]!=null) continue;
     const m=sursa.match(new RegExp(re+(k==="sare"?"[\\s:.|/]{0,20}":"[^\\d\\n]{0,30}?")+"(\\d{1,3}(?:\\.\\d{1,3})?)(\\s*[gq]\\b)?"));
@@ -85,8 +86,11 @@ function abatere(v){
   return Math.abs(37*v.gras+17*(v.gluc+v.prot)+8*(v.fibre||0)-v.kj)/v.kj;
 }
 function repara(v,intreg){
+  const mari=Object.keys(intreg).filter(k=>v[k]>=10);
   for(const k of ["fibre","sare","prot","sat","zah","gras","gluc"]){
     if(!intreg[k]||v[k]<10) continue;
+    // dacă și alte valori mari sunt scrise fără zecimale (42 g, 29 g), așa e tabelul: nu e o virgulă pierdută
+    if(mari.some(x=>x!==k&&intreg[x])) continue;
     const alt={...v,[k]:v[k]/10},a=abatere(v),b=abatere(alt);
     if(suma(v)>101||(a!=null&&b<.05&&a-b>.05)) v[k]=alt[k];
   }
@@ -94,15 +98,35 @@ function repara(v,intreg){
 /* valori care se contrazic: mai bine fără Nutri-Score decât unul greșit */
 function suspecte(v){
   const a=abatere(v);
-  return suma(v)>101||v.sat>v.gras||v.zah>v.gluc||(a!=null&&a>.3&&v.kj>200);
+  // unele tabele includ fibrele în glucide, deci nu le adunăm aici
+  return suma({...v,fibre:0})>101||v.sat>v.gras||v.zah>v.gluc||(a!=null&&a>.3&&v.kj>200);
 }
 /* praguri "mult / mediu" la 100 g (ghidul britanic de etichetare); la băuturi se înjumătățesc */
 const PRAGURI={gras:["Grăsimi",17.5,3,8],sat:["Grăsimi saturate",5,1.5,15],zah:["Zaharuri",22.5,5,15],sare:["Sare",1.5,.3,15]};
 function evalueaza(v){
   return Object.entries(PRAGURI).filter(([k])=>Number.isFinite(v[k])&&v[k]>=0&&v[k]<=100).map(([k,[nume,mult,putin,pen]])=>{
-    const f=v.bautura?.5:1,nivel=v[k]>mult*f?2:v[k]>putin*f?1:0;
+    const f=v.bautura?.5:1,nesat=k==="gras"&&v.sat!=null&&v.sat<v.gras*.2,
+      nivel=v[k]>mult*f?(nesat?1:2):v[k]>putin*f?1:0; // grăsimi aproape toate nesaturate (nuci, semințe): nu trec de "mediu"
     return {nume,g:v[k],nivel,pen:nivel===2?pen:nivel===1?Math.round(pen/3):0};
   });
+}
+
+/* alergenii din "poate conține": cuvintele obișnuite de pe etichete, cu toleranță la i/l și la o literă greșită */
+const CUVINTE_ALERGENI={gluten:"gluten|grau|orz|secara|ovaz|cereale",lapte:"lapte|lactoza|lactate|produse lactate",ou:"ou|oua",soia:"soia",
+  arahide:"arahide|arahida|alune de pamant",nuci:"fructe cu coaja|fructe coaja|fructe cu coji|coaja lemnoasa|nuci|nuca|migdale|alune|caju|fistic",
+  peste:"peste",crustacee:"crustacee|creveti",moluste:"moluste|scoici",susan:"susan",mustar:"mustar",telina:"telina",
+  sulfiti:"sulfiti|dioxid de sulf|bioxid de sulf|metabisulfit",lupin:"lupin"};
+function alergeniIn(text){
+  const f=s=>canon(norm(s).replace(/[^a-z0-9]+/g," ")).replace(/[l1]/g,"i"),tot=f(text),gasiti=[];
+  for(const [cheie,lista] of Object.entries(CUVINTE_ALERGENI)){
+    // "alune de pământ" sunt arahide, nu fructe cu coajă
+    const w=(cheie==="nuci"?tot.replace(/aiune pamant/g," "):tot).split(" ");
+    if(lista.split("|").some(c=>{
+      c=f(c);const k=c.split(" ").length;
+      for(let i=0;i+k<=w.length;i++){const s=w.slice(i,i+k).join(" ");if(s===c||(c.length>=7&&distanta(s,c)<=1)) return true}
+    })) gasiti.push(cheie);
+  }
+  return gasiti;
 }
 
 function analizeaza(text,profil,tip,nutritie){
@@ -142,6 +166,10 @@ function analizeaza(text,profil,tip,nutritie){
       const k=" "+n+" ";
       if(rest.includes(k)){add(o,nume);hit=true;rest=rest.split(k).join(" ")}
     }
+    if(!hit){ // cuvinte lipite la citire sau despărțite între rânduri ("beta-/carotene")
+      const lipit=x=>x.replace(/[ -]/g,""),l=lipit(seg),g=l.length>=7&&INDEX.find(([,,nume])=>lipit(nume)===l);
+      if(g){add(g[1],g[2]);hit=true}
+    }
     if(!hit){const a=aproape(canon(seg),INDEX);if(a){add(a[1],a[0]);hit=true}}
     // categorii ("conservant", "colorant") fără nume nu sunt ingrediente
     const left=rest.replace(/\b(conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
@@ -153,7 +181,7 @@ function analizeaza(text,profil,tip,nutritie){
 
   const alergeni=new Set(),posibile=new Set();
   ing.forEach(i=>i.tags.forEach(x=>ALERGENI[x]&&alergeni.add(x)));
-  for(const [n,o] of INDEX) if((" "+canon(urme.replace(/[^a-z0-9]+/g," "))+" ").includes(" "+n+" ")) o.tags.forEach(x=>ALERGENI[x]&&!alergeni.has(x)&&posibile.add(x));
+  for(const x of alergeniIn(urme)) if(!alergeni.has(x)) posibile.add(x);
 
   const rele=ing.filter(i=>i.risc===2),medii=ing.filter(i=>i.risc===1);
   // toate substanțele de parfum se penalizează o singură dată

@@ -124,7 +124,7 @@ const DB=[
 ["","ou|oua|galbenus|albus|praf de ou|melanj",0,"Ou",ALG,"Alergie la ou",ALGD,"ou"],
 ["","soia|faina de soia|proteine din soia|lecitina din soia|sos de soia",0,"Soia",ALG,"Alergie la soia",ALGD,"soia"],
 ["","arahide|alune de pamant|unt de arahide",0,"Arahide",ALG+" Pot fi grave.","Anafilaxie",ALGD,"arahide"],
-["","alune de padure|alune|migdale|nuci|nuca|caju|fistic|nuci pecan|nuci macadamia|nuci de brazilia",0,"Fructe cu coajă",ALG+" Pot fi grave.","Anafilaxie",ALGD,"nuci"],
+["","fructe cu coaja lemnoasa|fructe cu coaja|fructe cu coji|fructe nucifere|alune de padure|alune|migdale|nuci|nuca|caju|fistic|nuci pecan|nuci macadamia|nuci de brazilia",0,"Fructe cu coajă",ALG+" Pot fi grave.","Anafilaxie",ALGD,"nuci"],
 ["","peste|ton|somon|hering|macrou|sardine|ansoa|cod",0,"Pește",ALG,"Alergie la pește",ALGD,"peste"],
 ["","crustacee|creveti|crab|homar",0,"Crustacee",ALG,"Anafilaxie",ALGD,"crustacee"],
 ["","moluste|scoici|calamar|caracatita|midii",0,"Moluște",ALG,"Alergie la moluște",ALGD,"moluste"],
