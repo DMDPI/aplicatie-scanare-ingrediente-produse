@@ -217,6 +217,9 @@ function analizeaza(text,profil,tip,nutritie){
     else if(g2>=0) t=t.slice(0,g2+3);
     t=doarIngrediente(t);
   }else if(start>=0) t=t.slice(start0).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
+  // urmele de alergeni pot fi scrise după alte texte ("Țara de origine… Poate conține…")
+  const urmeDupa=(t.match(/poate contine[^.]*/g)||[]).join(" ");
+  t=t.split(/produs nestandardizat|procentul de|tara de orig|dupa deschidere|expira la/)[0];
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de|condit\w* de (?:depozit|pastr)|a se depozita|a se tine|pastrati |depozitati |temperatura de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
   // "vitamine (B3, B5, D)" → numele fiecărei vitamine
@@ -225,7 +228,7 @@ function analizeaza(text,profil,tip,nutritie){
   t=t.replace(/\*?\s*origine\s*:?\s*din[^.]*(\.|$)/g," ");
   const parts=t.split(/poate contine|produs intr-o (?:unitate|fabrica)/);
   const main=parts[0].replace(/\be\s?150[1l]\b/g,"e150d").replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,"$1").replace(/\//g,strain?",":" ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
-  const urme=parts.slice(1).join(" ");
+  const urme=parts.slice(1).join(" ")+" "+urmeDupa;
 
   const found=new Map(),necunoscute=[],dinNume=new Set();
   let pos=0;
@@ -267,7 +270,7 @@ function analizeaza(text,profil,tip,nutritie){
     if(!hit&&tip==="aliment"){const d=DIC.get(canon(seg.replace(/[^a-z0-9]+/g," ")));if(d&&d[0]){add(d[0],d[1]);hit=true}}
     if(!hit){const a=aproape(canon(seg),INDEX);if(a){add(a[1],a[0]);hit=true}}
     // categorii ("conservant", "colorant") fără nume nu sunt ingrediente
-    const left=rest.replace(/\b(substant\w*|deshidratat\w*|maruntit\w*|uscat\w*|macinat\w*|tocat\w*|propri[eu]|consumului|uman|folium|radix|fructus|herba|semen|flos|aetheroleum|mineral[ae]|vitamin[ae]|nehidrogenat\w*|extravirgin|conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
+    const left=rest.replace(/\b(substant\w*|deshidratat\w*|maruntit\w*|uscat\w*|macinat\w*|tocat\w*|propri[eu]|consumului|uman|folium|radix|fructus|herba|semen|flos|aetheroleum|mineral[ae]|vitamin[ae]|nehidrogenat\w*|(?:ne)?omogenizat\w*|(?:ne)?pasteurizat\w*|(?:ne)?standardizat\w*|sterilizat\w*|uht|la|temperatura|blanda|inalta|joasa|scazuta|ridicata|vaca|bio|ecologic\w*|extravirgin|conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
     if(!hit && left.length>2 && !/^agent/.test(seg)) necunoscute.push(seg);
     pos++;
   }

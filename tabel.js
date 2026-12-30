@@ -118,6 +118,28 @@ function peRanduri(texte,tot){
   if(e) v.kj=Math.round(e[1]);
   return v;
 }
+/* tabel scris ca text: "Grăsimi: 3,7g, din care 2,2g acizi grași saturați; Glucide: 5g, din care zaharuri 5g" */
+function proza(texte){
+  // doar coloana de sub titlu, fără ce e scris alături
+  const P=randuri(texte).flat().sort((p,q)=>p.c-q.c),cap=P.find(p=>/(valori|informatii|declaratie) nutri/.test(norm(p.text)));
+  if(!cap) return {};
+  const col=[cap];
+  for(const p of P){const u=col[col.length-1];if(p.c>u.c+u.h*.4&&p.c-u.c<u.h*5&&Math.abs(p.x0-u.x0)<cap.h*2.5) col.push(p)}
+  const t=norm(col.map(p=>p.text).join(" ")).replace(/(\d)\s*,\s*(\d)/g,"$1.$2").replace(/\s+/g," ");
+  const i=t.search(/(valori|informatii|declaratie) nutri/),s=i>=0?t.slice(i,i+700):"",v={};
+  if(!/100 ?(g|ml)/.test(s.slice(0,80))) return v;
+  const N="(\\d{1,3}(?:\\.\\d{1,3})?) ?g\\b",ia=(k,...re)=>{for(const r of re){const m=s.match(new RegExp(r));if(m&&+m[1]<=100){v[k]=+m[1];return}}};
+  ia("gras","grasimi[ :]*"+N,"lipide[ :]*"+N);
+  ia("sat","satura\\w+[ :]*"+N,N+" (?:de )?(?:acizi )?(?:grasi )?satura");
+  ia("gluc","glucide[ :]*"+N,"carbohidrati[ :]*"+N);
+  ia("zah","zaharuri[ :]*"+N,N+" (?:de )?zaharuri");
+  ia("fibre","fibre(?: alimentare)?[ :]*"+N);
+  ia("prot","proteine[ :]*"+N);
+  ia("sare","\\bsare\\b[^0-9;]{0,45}?"+N);
+  const e=s.match(/(\d{2,4}(?:\.\d)?) ?kj/),c=s.match(/(\d{1,3}(?:\.\d)?) ?kcal/);
+  if(e&&+e[1]<=3900) v.kj=+e[1];else if(c) v.kj=Math.round(+c[1]*4.184);
+  return v;
+}
 /* tot ce se poate scoate din poză: citirea pe coloane sau, dacă iese mai puțin, cea pe rânduri */
 function valoriPoza(texte,tot){
   const cu2=texte.filter(t=>/^\W?\d{1,3}[.,]\d{2}$/.test(t.text.trim())&&!/[98]$/.test(t.text.trim())).length;
@@ -127,6 +149,7 @@ function valoriPoza(texte,tot){
   const scor=v=>["kj","gras","sat","gluc","zah","fibre","prot","sare"].filter(k=>v[k]!=null).length-(suspecte(v)?4:0)-(abatere(v)??.1)*5;
   const q=peRanduri(texte,tot);
   if(scor(q)>scor(r)) r=r.bautura?{...q,bautura:true}:q;
+  const z=proza(texte);if(scor(z)>scor(r)) r=r.bautura?{...z,bautura:true}:z;
   if(!c||scor(c)<=scor(r)) return r;
   return r.bautura?{...c,bautura:true}:c;
 }

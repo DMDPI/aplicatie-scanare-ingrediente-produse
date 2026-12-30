@@ -79,7 +79,7 @@ function taie(img,b){
 /* rândurile lungi se citesc în bucăți, tăiate în golurile dintre cuvinte */
 function bucatele(c){
   const {width:W,height:H}=c,MAX=640;
-  if(W<=MAX) return [c];
+  if(W<=MAX){c.de=0;return [c]}
   const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data,gol=new Float32Array(W);
   for(let x=0;x<W;x++){let s=0,q=0;for(let y=8;y<H-8;y++){const i=4*(y*W+x),g=d[i]*.3+d[i+1]*.6+d[i+2]*.1;s+=g;q+=g*g}const n=H-16;gol[x]=q/n-(s/n)**2}
   const piese=[];let de=0;
@@ -89,23 +89,29 @@ function bucatele(c){
     piese.push([de,taie]);de=taie;
   }
   piese.push([de,W]);
-  return piese.map(([x0,x1])=>{const p=panza(Math.max(16,x1-x0),H);p.getContext("2d",{willReadFrequently:true}).drawImage(c,x0,0,x1-x0,H,0,0,x1-x0,H);return p});
+  return piese.map(([x0,x1])=>{const p=panza(Math.max(16,x1-x0),H);p.getContext("2d",{willReadFrequently:true}).drawImage(c,x0,0,x1-x0,H,0,0,x1-x0,H);p.de=x0;return p});
 }
 async function citestePanza(m,c){
   const out=await m.rec.run({[m.rec.inputNames[0]]:tensor(c,[.5,.5,.5],[.5,.5,.5])});
   const t=out[m.rec.outputNames[0]],[,pasi,n]=t.dims,d=t.data;
-  let text="",ult=0,suma=0,nr=0;
+  let text="",ult=0,suma=0,nr=0;const poz=[]; // unde e fiecare literă, în puncte
   for(let i=0;i<pasi;i++){
     let best=0,v=d[i*n];for(let j=1;j<n;j++){const x=d[i*n+j];if(x>v){v=x;best=j}}
-    if(best&&best!==ult){text+=m.litere[best]||"";suma+=v;nr++}
+    if(best&&best!==ult){const l=m.litere[best]||"";text+=l;for(let k=0;k<l.length;k++) poz.push((i+.5)/pasi*c.width);suma+=v;nr++}
     ult=best;
   }
-  return {text:text.trim(),suma,nr};
+  const de=text.length-text.trimStart().length;text=text.trim();
+  return {text,poz:poz.slice(de,de+text.length),suma,nr};
 }
 async function citesteCutie(m,img,b){
-  let texte=[],suma=0,nr=0;
-  for(const c of bucatele(taie(img,b))){const r=await citestePanza(m,c);if(r.text)texte.push(r.text);suma+=r.suma;nr+=r.nr}
-  return {text:texte.join(" "),conf:nr?suma/nr:0};
+  let text="",poz=[],suma=0,nr=0;const tot=taie(img,b);
+  for(const c of bucatele(tot)){
+    const r=await citestePanza(m,c);suma+=r.suma;nr+=r.nr;if(!r.text) continue;
+    const p=r.poz.map(x=>(x+c.de)/tot.width);
+    if(text){text+=" ";poz.push((poz[poz.length-1]+p[0])/2)}
+    text+=r.text;poz=poz.concat(p);
+  }
+  return {text,poz,conf:nr?suma/nr:0};
 }
 function rotit(sursa,sferturi){
   const c=panza(sferturi%2?sursa.height:sursa.width,sferturi%2?sursa.width:sursa.height),g=c.getContext("2d");
@@ -132,12 +138,38 @@ async function citestePoza(poza,progres){
     if(r.text&&r.conf>.5) texte.push({...b,...r});
   }
   texte.forEach(t=>t.text=t.text.replace(/[åã]/g,"ă").replace(/[ÅÃ]/g,"Ă"));
-  return {img,intoarsa,texte};
+  return {img,intoarsa,texte:desparteColoane(texte)};
+}
+/* Pe borcane, lista și tabelul stau lipite una de alta și se citesc ca un singur rând. Când "Valori nutriționale"
+   începe la mijlocul unui rând, acolo începe o coloană nouă: tăiem și rândurile de sub el, în spațiul cel mai apropiat. */
+function desparteColoane(texte){
+  const lung=texte.filter(t=>t.w>t.h*3).map(t=>t.a).sort((a,b)=>a-b),a=lung[lung.length>>1]||0,cs=Math.cos(a),sn=Math.sin(a);
+  const u=t=>t.x*cs+t.y*sn,v=t=>-t.x*sn+t.y*cs,st=t=>u(t)-t.w/2;
+  const cap=texte.map(t=>[t,t.poz?t.text.search(/\S\s+(valori|informa.ii|declara.ie)\s+nutri/i):-1]).find(([,i])=>i>1);
+  if(!cap) return texte;
+  const taie=(t,i)=>{ // i = locul spațiului
+    const f=(t.poz[i-1]+t.poz[i+1])/2,parte=(text,poz,f0,f1)=>{const m=(f0+f1)/2-.5;
+      return {...t,text,poz:poz.map(x=>(x-f0)/(f1-f0)),w:t.w*(f1-f0),x:t.x+Math.cos(t.a)*t.w*m,y:t.y+Math.sin(t.a)*t.w*m,linie:null}};
+    return [parte(t.text.slice(0,i),t.poz.slice(0,i),0,f),parte(t.text.slice(i+1),t.poz.slice(i+1),f,1)];
+  };
+  const out=new Set(texte),pune=(t,i)=>{const [s,d]=taie(t,i);d.col=true;out.delete(t);out.add(s);out.add(d);return d};
+  let d=pune(cap[0],cap[0].text.indexOf(" ",cap[1])),x=st(d),y=v(d);
+  const h=cap[0].h;let rele=0;
+  for(const t of texte.filter(t=>t!==cap[0]&&v(t)>y+h*.3).sort((p,q)=>v(p)-v(q))){
+    if(v(t)-y>h*2.5||rele>1) break;
+    if(Math.abs(st(t)-x)<h){x=st(t);y=v(t);continue}
+    if(!t.poz||st(t)>x-h||st(t)+t.w<x+h) continue;
+    let cel=-1,min=h*1.3;
+    for(let i=1;i<t.text.length-1;i++) if(t.text[i]===" "){const e=Math.abs(st(t)+t.poz[i+1]*t.w-x);if(e<min){min=e;cel=i}}
+    if(cel<0){rele++;continue}
+    x=st(t)+t.poz[cel+1]*t.w;y=v(t);pune(t,cel);
+  }
+  return [...out];
 }
 /* așază bucățile în ordinea de citire; înclinarea generală a pozei este scoasă din calcul */
 function randuri(texte){
   const ung=texte.filter(t=>t.w>t.h*3).map(t=>t.a).sort((a,b)=>a-b),a=ung[ung.length>>1]||0,cs=Math.cos(a),sn=Math.sin(a);
-  const piese=texte.map(t=>{const u=t.x*cs+t.y*sn,v=-t.x*sn+t.y*cs;return {text:t.text,x0:u-t.w/2,x1:u+t.w/2,y0:v-t.h*.3,y1:v+t.h*.3,c:v,h:t.h*.6}})
+  const piese=texte.map(t=>{const u=t.x*cs+t.y*sn,v=-t.x*sn+t.y*cs;return {text:t.text,x0:u-t.w/2,x1:u+t.w/2,y0:v-t.h*.3,y1:v+t.h*.3,c:v,h:t.h*.6,col:t.col}})
     .sort((p,q)=>p.c-q.c);
   const R=[];
   for(const p of piese){
@@ -180,7 +212,7 @@ function bucatiDin(R){
   const bucati=[];
   for(const r of R){let cur=null;
     for(const p of r){
-      if(cur&&p.x0-cur.x1<=1.6*Math.min(p.h,cur.h)){cur.text+=" "+p.text;cur.x1=p.x1;cur.piese.push(p)}
+      if(cur&&!p.col&&p.x0-cur.x1<=1.6*Math.min(p.h,cur.h)){cur.text+=" "+p.text;cur.x1=p.x1;cur.piese.push(p)}
       else bucati.push(cur={...p,piese:[p]});
     }
   }

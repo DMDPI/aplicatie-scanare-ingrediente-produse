@@ -186,7 +186,9 @@ $("read").onclick=async()=>{
       const nou=valoriPoza(rez.texte,tot),cifre=["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>nou[k]!=null).length;
       const d=(!l&&cifre<3&&(poze.length>1||adauga)?numeDinFata(R):null)||numeDinPoza(R);
       if(d&&(!den||d.nota>den.nota)) den=d;
-      v={...nou,...v,bautura:!!(v.bautura||nou.bautura)};
+      // între două poze, contează întâi cea în care tabelul se vede mai bine
+      const cate=o=>["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>o[k]!=null).length-(suspecte(o)?4:0);
+      v={...(cate(nou)>cate(v)?{...v,...nou}:{...nou,...v}),bautura:!!(v.bautura||nou.bautura)};
       // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
       if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}
       // poza doar cu tabelul: restul textului nu sunt ingrediente

@@ -43,7 +43,9 @@ function dinOFF(p,tip="aliment"){
   v.bautura=cat.includes("en:beverages")&&!cat.some(c=>/en:(milks|dairy-drinks|plant-based-milk)/.test(c));
   // la cosmetice lista e în nomenclatura INCI, aceeași în orice țară
   const ro=(p.ingredients_text_ro||(tip==="cosmetic"||p.lang==="ro"?p.ingredients_text:"")||"").replace(/_/g,"").trim();
-  const nume=[(p.brands||"").split(",")[0].trim(),(p.product_name_ro||p.product_name||"").trim()].filter(Boolean).join(" ");
+  const marca=(p.brands||"").split(",")[0].trim(),den=(p.product_name_ro||p.product_name||"").trim();
+  // "artesana" + "Artesana Iaurt de vacă": marca nu se scrie de două ori
+  const nume=(den.toLowerCase().includes(marca.toLowerCase())?den||marca:marca+" "+den).trim().replace(/^\p{Ll}/u,l=>l.toUpperCase());
   const litera=/^[a-e]$/.test(p.nutriscore_grade||"")?p.nutriscore_grade.toUpperCase():null;
   const eticheta={gluten:"gluten",milk:"lapte",eggs:"ou",soybeans:"soia",peanuts:"arahide",nuts:"fructe cu coaja",fish:"peste",crustaceans:"crustacee",molluscs:"moluste","sesame-seeds":"susan",mustard:"mustar",celery:"telina","sulphur-dioxide-and-sulphites":"sulfiti",lupin:"lupin"};
   const lista=t=>(t||[]).map(x=>eticheta[x.replace(/^en:/,"")]).filter(Boolean);

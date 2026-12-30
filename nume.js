@@ -17,6 +17,8 @@ function notaNume(s){
 }
 /* {nume, nota} dintr-o poză; nota: 4+ sigur, 1 nesigur. */
 function numeDinPoza(R){
+  // "I" mare se citește des "l" ("laurt")
+  R=R.map(r=>r.map(p=>({...p,text:p.text.replace(/\bl(?=aurt|nghețat|nghetat|nfuzi|ndulcitor|nstant)/g,"I")})));
   const P=R.flat().map(q=>({text:q.text,x:(q.x0+q.x1)/2,w:q.x1-q.x0,y:q.c,h:q.h/.6})),out=[],scurt=s=>s.split(/ \(| - |·/)[0],prop=s=>s.split(/[.!](?=\s|\p{Lu}|$)/u);
   const pune=(s,x,ro)=>{s=scurt(s.replace(PREFIX,""));if(!/^\s*[a-zăâîșț]/.test(s)) out.push([s,x,ro])};
   for(const p of P){
