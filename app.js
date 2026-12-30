@@ -32,13 +32,6 @@ function deseneaza(){
     g.strokeStyle="#4fc99c";g.lineWidth=Math.max(3,W/180);g.strokeRect(x*W,y*H,w*W,h*H);
   }
 }
-async function incarca(file){
-  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});
-  const k=Math.min(1,2600/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
-  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
-  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close();
-  return c;
-}
 async function alege(input){
   const fisiere=[...input.files].slice(0,3);input.value="";if(!fisiere.length)return;
   $("status").textContent="Deschid "+(fisiere.length>1?"pozele":"poza")+"…";
@@ -106,14 +99,7 @@ async function cauta(cod){
   poza=null;lot=[];curent=null;$("crop").hidden=true;
   $("text").value=p.text;$("nume").value=p.nume;const tip=p.tip||"aliment";
   $("tip").value=tip;punValori(tip==="aliment"?p.valori:{});
-  const r=analizeaza(p.text||"-",profil,tip,iauValori());
-  if(!p.text){r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie=(p.altaLimba?"În baza de date ingredientele nu sunt în română.":"Baza de date nu are lista de ingrediente.")+" Fotografiază lista de pe ambalaj și o adaug la acest produs."}
-  if(p.litera){r.ns={litera:p.litera,off:true};r.nota=plafonat(r.nota,r.ns);if(r.nota<80&&r.verdict==="sigur") r.verdict="atentie"}
-  // alergenii declarați în baza de date se adună cu cei din listă
-  for(const [chei,unde] of [[p.alergeni,"alergeni"],[p.urme,"urme"]]) for(const a of chei){
-    const n=ALERGENI[a];if(n&&!r.alergeni.includes(n)&&!r[unde].includes(n)) r[unde].push(n);
-    if(unde==="alergeni"&&profil.includes(a)&&r.verdict!=="periculos"){r.verdict="periculos";r.pentruTine.push("NU consuma: conține "+ALERGENI[a].toLowerCase()+".");if(r.nota!=null) r.nota=0}
-  }
+  const r=rezultatCod(p,profil,tip,iauValori());
   const it={at:Date.now(),nume:p.nume||"Produs "+cod,r,cod};
   curent=it;show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();
   $("status").textContent="Date din "+(tip==="cosmetic"?"Open Beauty Facts":"Open Food Facts")+", completate de voluntari: compară cu ambalajul.";
@@ -122,21 +108,10 @@ async function cauta(cod){
 $("cauta").onclick=()=>cauta($("numar").value);
 $("open2").onclick=()=>{adauga=false;porneste_camera(2)};
 $("close").onclick=inchideCamera;
-/* fotografia întreagă a senzorului e mai clară decât un cadru video; dacă telefonul nu o dă, luăm cadrul */
-async function fotografie(){
-  const v=$("video");
-  try{
-    const foto=new ImageCapture(flux.getVideoTracks()[0]).takePhoto();
-    const c=await incarca(await Promise.race([foto,new Promise((_,x)=>setTimeout(x,3000))]));
-    if(Math.max(c.width,c.height)>=Math.max(v.videoWidth,v.videoHeight)) return c;
-  }catch(e){}
-  const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
-  return c;
-}
 $("shot").onclick=async()=>{
   if(!$("video").videoWidth||$("shot").disabled)return;
   $("shot").disabled=true;
-  cadre.push(await fotografie());
+  cadre.push(await fotografie(flux,$("video")));
   $("shot").disabled=false;
   if($("camera").hidden) return;
   if(cadre.length<cerute){$("indiciu").textContent="Prima poză e gata. Acum poza 2: tabelul nutrițional";return}
@@ -175,25 +150,10 @@ $("read").onclick=async()=>{
       c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
       poze=[c];
     }
-    let text=adauga?$("text").value:"",v=adauga?iauValori():{},col=false,den=adauga&&numeAuto?{nume:numeAuto,nota:numeNota}:null;
-    for(let i=0;i<poze.length;i++){
-      const rez=await citestePoza(poze[i],e=>{if(eu!==sesiune) throw new Error("oprit");etapa=(poze.length>1?"Poza "+(i+1)+" din "+poze.length+": ":"")+e;scrie()});
-      if(eu!==sesiune) return;
-      if(rez.intoarsa&&!i&&!taiata){poza=rotit(poza,rez.intoarsa);if(lot.length) lot[0]=poza;deseneaza()}
-      const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n");
-      let l=lista(R);
-      if(!l) l=compozitie(tot)||unic(R)||straina(R);
-      const nou=valoriPoza(rez.texte,tot),cifre=["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>nou[k]!=null).length;
-      const d=(!l&&cifre<3&&(poze.length>1||adauga)?numeDinFata(R):null)||numeDinPoza(R);
-      if(d&&(!den||d.nota>den.nota)) den=d;
-      // între două poze, contează întâi cea în care tabelul se vede mai bine
-      const cate=o=>["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>o[k]!=null).length-(suspecte(o)?4:0);
-      v={...(cate(nou)>cate(v)?{...v,...nou}:{...nou,...v}),bautura:!!(v.bautura||nou.bautura)};
-      // fără cuvântul "Ingrediente", o poză nu are voie să strice lista găsită în alta
-      if(l){text=col?imbina(text,curata(l)):adauga?imbina(text,curata(l)):curata(l);col=true}
-      // poza doar cu tabelul: restul textului nu sunt ingrediente
-      else if(!text&&i===poze.length-1&&["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>v[k]!=null).length<4) text=curata(tot);
-    }
+    const {text,v,den,col}=await citesteProdus(poze,{adauga,text:$("text").value,v:iauValori(),den:numeAuto?{nume:numeAuto,nota:numeNota}:null,tip:$("tip").value},
+      e=>{if(eu!==sesiune) throw new Error("oprit");etapa=e;scrie()},
+      n=>{if(eu===sesiune&&!taiata){poza=rotit(poza,n);if(lot.length) lot[0]=poza;deseneaza()}});
+    if(eu!==sesiune) return;
     adauga=false;
     $("text").value=text;
     punValori(v);
@@ -293,11 +253,6 @@ function drawHistory(){
       items=items.filter(x=>x!==it);store("istoric",items);drawHistory();
     };
     row.append(open,del);return row}));
-}
-/* a doua poză a aceluiași produs: se păstrează lista mai completă și se adună cifrele din tabel */
-function imbina(vechi,nou){
-  const scor=t=>{if(!t)return -1e9;const r=analizeaza(t,[],$("tip").value);return r.ing.length*2-r.necunoscute.length};
-  return scor(nou)>scor(vechi)?nou:vechi;
 }
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}

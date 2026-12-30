@@ -5,7 +5,7 @@ let incarcare=null;
 function porneste(){return incarcare||(incarcare=pornesteMotor().catch(e=>{incarcare=null;throw e}))}
 async function pornesteMotor(){
   if(motor) return motor;
-  const baza=new URL("pp/",location.href).href;
+  const baza=new URL("pp/",self.BAZA||location.href).href;
   ort.env.wasm.wasmPaths=baza;ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
   const o={executionProviders:["wasm"]};
   const [det,rec,dict]=await Promise.all([

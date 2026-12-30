@@ -20,8 +20,8 @@ async function pregatesteCititor(){
       }
     }catch(e){}
   }
-  await new Promise((ok,nu)=>{const s=document.createElement("script");s.src="cod/zxing.js";s.onload=ok;s.onerror=nu;document.head.append(s)});
-  await ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,p)=>f.endsWith(".wasm")?new URL("cod/"+f,location.href).href:p+f},fireImmediately:true});
+  await new Promise((ok,nu)=>{const s=document.createElement("script");s.src=new URL("cod/zxing.js",self.BAZA||location.href).href;s.onload=ok;s.onerror=nu;document.head.append(s)});
+  await ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,p)=>f.endsWith(".wasm")?new URL("cod/"+f,self.BAZA||location.href).href:p+f},fireImmediately:true});
   return cititorCod=async c=>{
     const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height);
     return (await ZXingWASM.readBarcodes(d,{formats:["EAN13","EAN8","UPCA","UPCE"],tryHarder:true,maxNumberOfSymbols:4})).map(x=>x.text);

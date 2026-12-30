@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b9d9e6">
+<title>Ce conține?</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bara:#b9d9e6;--fond:#f7f7fc;--ink:#33475c;--mut:#5f6f80;--bleu:#2f5d8c;--gri:#7d8494;--crem:#fbf1e2;
+--r2:#d8344a;--r1:#f3cf5b;--r0:#43a047;--rg:#8d93a1}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--ink);font:17px/1.5 "Open Sans","Noto Sans",Roboto,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--bleu);outline-offset:2px}
+#bara{position:fixed;inset:0 0 auto;z-index:2;background:var(--bara);padding-top:env(safe-area-inset-top);display:flex;align-items:center;height:calc(58px + env(safe-area-inset-top))}
+#titlu{flex:1;margin:0;font-size:19px;font-weight:400;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bara.acasa #titlu{text-align:center}
+#bara button{width:52px;height:52px;display:grid;place-items:center;flex:none}#bara svg{width:28px;height:28px}
+#info{color:#b3202f}
+#ecran{position:fixed;inset:calc(58px + env(safe-area-inset-top)) 0 0;overflow-y:auto;overscroll-behavior:contain}
+.pag{max-width:560px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:no-preference){.inainte{animation:in .26s ease-out}.inapoi{animation:out .22s ease-out}}
+@keyframes in{from{transform:translateX(100%)}}@keyframes out{from{transform:translateX(-30%);opacity:.4}}
+p{margin:0 0 12px}h2{font-size:17px;font-weight:400;color:var(--mut);margin:18px 0 8px}
+.acasa-t{text-align:center;font-weight:300;font-size:25px;line-height:1.35;margin:26px 0 4px}.acasa-t b{display:block;font-weight:400;font-size:31px;color:var(--r2)}
+.linie{width:64px;height:2px;background:var(--bara);margin:10px auto 22px}.centru{text-align:center}
+.mare{width:100%;min-height:104px;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border:3px solid #35618f;border-radius:6px;font-size:25px;letter-spacing:.03em;color:#1f4468;margin:6px 0 26px}
+.mare svg{width:46px;height:46px;align-self:flex-end}.verde{background:#a9e39a}.rosu{background:#ee6f7f;color:#2b1420}
+.link{display:block;margin:6px auto;min-height:48px;padding:8px 14px;color:var(--bleu);text-decoration:underline;text-underline-offset:3px}
+.e,.alt{width:100%;display:flex;align-items:stretch;min-height:52px;margin:0 0 9px;text-align:left;border-radius:3px;overflow:hidden}
+.e{background:var(--crem);border:1px solid #eadfca}
+.e .c{flex:none;width:92px;display:flex;align-items:center;padding:4px 10px;font-weight:600;font-size:16px}
+.e .n{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:8px 12px;overflow-wrap:anywhere}
+.scor .e{background:#c5c8d2;border-color:#c5c8d2}
+.alt{background:#6d7485;color:#fff;align-items:center;padding:8px 12px;gap:12px;justify-content:space-between;overflow-wrap:anywhere}
+.alt i{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.f2{background:var(--r2);color:#fff}.f1{background:var(--r1);color:#3d3000}.f0{background:#2e7d32;color:#fff}.fg{background:#676e7e;color:#fff}
+.but{display:block;width:100%;max-width:330px;margin:22px auto 6px;min-height:56px;background:#7fb9d6;color:#10344d;border-radius:4px;font-size:19px;text-align:center}
+.but.slab{background:#e3eef4;margin-top:10px;font-size:17px}
+.banda{padding:10px 14px;margin:18px -16px 12px;font-size:18px}.banda.sus{margin-top:-20px;font-size:21px;font-weight:600}
+.den{color:var(--mut);margin:0 0 14px;padding:0;list-style:none}
+.nota{font-size:14px;color:var(--mut);border-top:1px solid #dfe3ea;padding-top:12px;margin-top:24px}
+.cutie{border-left:5px solid var(--r2);background:#fdecee;padding:10px 12px;margin:0 0 12px}.cutie.g{border-color:#d9a900;background:#fdf6dd}.cutie.b{border-color:#7fb9d6;background:#eaf4f9}
+.nume{font-size:21px;font-weight:600;margin:0 0 2px;overflow-wrap:anywhere}
+.scor h2{text-align:center;font-size:27px;font-weight:300;color:var(--ink);margin:10px 0 0}
+.bar{position:relative;height:34px;margin:62px 4px 6px;background:linear-gradient(90deg,#3fae49,#c9d94a 35%,#f6d04d 52%,#ef8d4b 72%,#d8344a);border-radius:2px}
+.bar svg{position:absolute;bottom:38px;width:38px;height:44px;margin-left:-19px;color:#1f4468}
+.cap{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.ns{display:flex;gap:3px;justify-content:center;align-items:center;margin:4px 0 14px}.ns span{width:38px;padding:4px 0;text-align:center;font-weight:700;color:#222;opacity:.4;border-radius:4px}.ns .ales{opacity:1;padding:9px 0;font-size:21px;outline:3px solid var(--ink)}
+.ns span:nth-child(1){background:#038141;color:#fff}.ns span:nth-child(2){background:#85bb2f}.ns span:nth-child(3){background:#fecb02}.ns span:nth-child(4){background:#ee8100}.ns span:nth-child(5){background:#e63e11;color:#fff}
+.rot{width:54px;height:54px;border-radius:50%;border:5px solid var(--bara);border-top-color:var(--bleu);margin:28vh auto 20px;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
+.cauta{width:100%;min-height:52px;padding:10px 14px;border:2px solid #35618f;border-radius:6px;background:#fff;font-size:17px;margin-bottom:14px}
+.bife label{display:flex;gap:10px;align-items:center;min-height:46px}.bife input{width:22px;height:22px;flex:none}
+#cam{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column}
+#video{flex:1;min-height:0;width:100%;object-fit:cover}
+#cam .sus{position:absolute;inset:env(safe-area-inset-top) 0 auto;display:flex;justify-content:space-between;padding:8px}
+#cam button,#cam label{width:56px;height:56px;display:grid;place-items:center;color:#fff;border-radius:50%}#cam svg{width:30px;height:30px}
+#cam .sus button{background:rgba(0,0,0,.45)}#blit[aria-pressed=true]{color:#ffd84d}
+#sfat{margin:0;text-align:center;padding:12px 16px 0}
+#cam .jos{display:flex;justify-content:space-around;align-items:center;padding:14px 12px calc(18px + env(safe-area-inset-bottom))}
+#cam #shot{width:78px;height:78px;background:#fff;border:5px solid #000;box-shadow:0 0 0 4px #fff}#shot:disabled{opacity:.4}
+#cam label{position:relative}#gal{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<header id="bara"><button id="inapoi" aria-label="Înapoi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 4l-8 8 8 8"/></svg></button><h1 id="titlu"></h1><button id="info" aria-label="Ce înseamnă culorile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 10.5v6.5M12 6.6v1.8"/></svg></button></header>
+<main id="ecran"></main>
+<div id="cam" hidden>
+<video id="video" playsinline muted></video>
+<div class="sus"><button id="inchide" aria-label="Închide camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button id="blit" aria-label="Blitz" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg></button></div>
+<p id="sfat">Apropie telefonul până lista de ingrediente umple ecranul.</p>
+<div class="jos"><label aria-label="Alege poze din galerie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></svg><input id="gal" type="file" accept="image/*" multiple aria-label="Alege poze din galerie"></label><button id="shot" aria-label="Fă poza"></button><span style="width:56px"></span></div>
+</div>
+<script>self.BAZA=new URL("../",location.href).href</script>
+<script src="../pp/ort.wasm.min.js"></script>
+<script src="../db.js"></script><script src="../db3.js"></script><script src="../dictionar.js"></script><script src="../db2.js"></script>
+<script src="../analiza.js"></script><script src="../nutriscore.js"></script><script src="../cod.js"></script>
+<script src="../ocr.js"></script><script src="../tabel.js"></script><script src="../nume.js"></script><script src="../citire.js"></script><script src="../aditivi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

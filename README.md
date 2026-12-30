@@ -32,3 +32,11 @@ care reface `db3.js` și `dictionar.js`. `unelte/verifica_alergeni.py` verifică
 
 `nume.js` ia denumirea de pe ambalaj (de obicei chiar înainte de „Ingrediente:”). Dacă într-o poză se vede codul de bare și există internet,
 numărul codului (doar el, nu poza) se caută în aceleași baze de date și de acolo vin marca și numele.
+
+## A doua variantă: `ce-contine/`
+
+Aceeași citire și aceeași bază de date, cu ecrane mai simple: Scanner → rezultate cu coduri E colorate → scor → detalii, plus dicționar de aditivi.
+Adresa: https://dmdpi.github.io/aplicatie-scanare-ingrediente-produse/ce-contine/
+
+- `citire.js` – citirea pozelor, comună celor două variante
+- `aditivi.js` – numele exact al fiecărui cod E și doza zilnică acceptabilă
