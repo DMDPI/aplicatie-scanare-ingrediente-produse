@@ -142,9 +142,9 @@ if(typeof DICT!=="undefined"){
   }
   for(const [k,l] of Object.entries(DICT_ALERGENI)) for(const n of l.split("|")) ALG_NUME.set(n,k);
 }
-const ANTET=/\b(sastojci|sestavine|osszetevok|icindekiler|icinde\s?\w{0,4}ler|icerik|ingredienti|ingredients|ingredientes|ingredienten|zutaten|skladniki|sklad|slozeni|zlozenie|perberesit?|sastav)\b\s*[:;.]?/;
+const ANTET=/\b(sastojci|sestavine|osszetevok|icindekiler|icinde\s?\w{0,4}ler|icerik|ingredienti|ingredients|ingredientes|ingredienten|zutaten|inhaltsstoffe|skladniki|sklad|slozeni|zlozenie|perberesit?|sastav)\b\s*[:;.]?/;
 const URME=/moze da sadrz\w*|moze sadrz\w*|(?:lahko|lako) vsebuje(?: sledi)?|moze zawierac|muze obsahovat|moze obsahovat|may contain|puo contenere|peut contenir|traces eventuelles|kann (?=.{0,80}enthalten)|puede contener|mund te permbaje/;
-const GATA=/muhafaza|saklay|saklama|serin ve|tavsiye|son tuketim|(?:storage|reservation|storing) condition|\bkeep (?:in|cool|dry|refrig|away|out)|erhaltung|lager(?:n|ung|hinweis)|aufbewahr|\bkuhl\w* und trocken|tarolas|tarolja|tarolando|szaraz|conditions de conservation|modo de conserv|conservacion|cuvajte|cuva se|hranite|shranjuj|besin ogeleri|najbolje upotr|uporabno|cuvati|hraniti|uvoznik|uvozeno|proizved|proizvajalec|zemlja|drzava pore|najbolj|uretic|ureti[rn]|adres|store in|best before|produced|conservare|da consumarsi|prodotto (?:in|da)|mindestens|hergestellt|minoseg|forgalmaz|a conserver|a consommer|conservar|przechowyw|najlepiej|wyprod|skladuj|skladovat|minimalni trv|minimalna trv|prodhues|ne perdorim|mensei|\brainforest\b|vec informacij|za vise inform/;
+const GATA=/conditions de stockage|muhafaza|saklay|saklama|serin ve|tavsiye|son tuketim|(?:storage|reservation|storing) condition|\bkeep (?:in|cool|dry|refrig|away|out)|erhaltung|lager(?:n|ung|hinweis)|aufbewahr|\bkuhl\w* und trocken|tarolas|tarolja|tarolando|szaraz|conditions de conservation|modo de conserv|conservacion|cuvajte|cuva se|hranite|shranjuj|besin ogeleri|najbolje upotr|uporabno|cuvati|hraniti|uvoznik|uvozeno|proizved|proizvajalec|zemlja|drzava pore|najbolj|uretic|ureti[rn]|adres|store in|best before|produced|conservare|da consumarsi|prodotto (?:in|da)|mindestens|hergestellt|minoseg|forgalmaz|a conserver|a consommer|conservar|przechowyw|najlepiej|wyprod|skladuj|skladovat|minimalni trv|minimalna trv|prodhues|ne perdorim|mensei|\brainforest\b|vec informacij|za vise inform/;
 const RADACINI=[[/^(mlij?e[kcč]|mlec|mliec|mleko|mleczn|latt[ei]|milch|milk|lait|leche|tej(?!f)|qumesht|sut(u|lu)?$)/,"lapte"],[/^(soj|szoj|soya|soia)/,"soia"],
   [/^(psenic|pszen|bugday|buza|weizen|wheat|jecm|jeczm|razen|frument|trigo|gluten)/,"gluten"],[/^(sezam|sesam|susam|szezam)/,"susan"],[/^(kikirik|arasid|arachid|erdnus|foldimogyor|peanut|cacahu)/,"arahide"],
   [/^(ljesnj|lesnik|badem|orah|orasast|oresk|orzech|orech|jezgrast|findik|mogyor|mandul|dio(t|felek)?$|nuss|haselnus|mandel|noisett|amande|nocciol|mandorl|pistac|almond|hazelnut|walnut|nuts?$|almendr|avellan|arra$)/,"nuci"],
@@ -192,12 +192,17 @@ function dinDictionar(seg){
   return g;
 }
 
+/* scorul nu poate contrazice Nutri-Score: un produs cu D sau E nu primește notă mare doar pentru că are listă scurtă */
+const PLAFON={C:79,D:54,E:34};
+const plafonat=(nota,ns)=>nota==null||!ns||!PLAFON[ns.litera]?nota:Math.min(nota,PLAFON[ns.litera]);
 function analizeaza(text,profil,tip,nutritie){
   tip=SETURI[tip]?tip:ghiceste(text);
   const {index:INDEX,codes:CODES}=SETURI[tip];
   let t=norm(text).replace(/-\s*\n\s*/g,"").replace(/\s+/g," ");
   const start=t.search(/(ingrediente?|ingredients|inci|compozitie)\s*:/);
   const ro=t.search(/ingrediente\s*:/),start0=ro>=0?ro:start;
+  // "lapte praf 50% - origine UE": locul de origine nu e ingredient
+  t=t.replace(/[-–(]*\s*\b(?:origin[ea]?:? (?:non )?(?:ue|eu)|(?:non )?eu ?-? ?(?:origin|ursprung)|ab mensei)\b\)?/g," ");
   // lista e în altă limbă doar dacă nu există una în română
   const antet=tip==="aliment"&&ro<0&&DIC.size?t.match(ANTET):null,strain=!!antet;
   let urmeStraine="",declarat="";
@@ -212,7 +217,7 @@ function analizeaza(text,profil,tip,nutritie){
     else if(g2>=0) t=t.slice(0,g2+3);
     t=doarIngrediente(t);
   }else if(start>=0) t=t.slice(start0).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
-  t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de/)[0];
+  t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de|condit\w* de (?:depozit|pastr)|a se depozita|a se tine|pastrati |depozitati |temperatura de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
   // "vitamine (B3, B5, D)" → numele fiecărei vitamine
   t=t.replace(/vitamin[ae]\w*\s*\(([^)]*)\)?/g,(m,l)=>l.split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>/^[a-z]\d{0,2}$/.test(x)?"vitamina "+x:x).join(", "));
@@ -235,6 +240,8 @@ function analizeaza(text,profil,tip,nutritie){
     seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/\s+/g," ").trim();
     if(seg.replace(/[^a-z]/g,"").length<2 && !/e\d{3}/.test(seg)) continue;
     if(/\bfara\b/.test(seg)||(tip==="aliment"&&!DIC.has(seg)&&/ (folium|radix|fructus|flos|herba|semen|aetheroleum|cortex|rhizoma|pericarpium)$/.test(seg))) continue; // denumirea latină a plantei deja numite
+    // "(non-hydrogenated)" descrie grăsimea dinainte, nu e ingredient
+    if(strain&&/^((non|un|nicht|ne|nie)[ -]?(hydrog|hidrog|gehart|uwodorn|utwardz)[a-z]*|hidrojene edilmemis)$/.test(seg)) continue;
     if(strain&&!/\be\d{3}/.test(seg)){
       const g=dinDictionar(seg);
       g.forEach(([o,n])=>o&&add(o,n));
@@ -301,12 +308,14 @@ function analizeaza(text,profil,tip,nutritie){
   if(!rele.length) nota=Math.max(nota,tabel.length?25:45);
   // plante care schimbă efectul medicamentelor: niciodată "sigur"
   if(ing.some(i=>i.risc&&i.tags.includes("m"))) nota=Math.min(nota,70);
+  // la ceaiuri și suplimente din plante nu se calculează Nutri-Score
+  const ceai=ing.some(i=>/^(Plantă|Laxativ)/.test(i.rol)&&i.pos<2)&&(nutritie||{}).kj==null;
+  const ns=tip==="aliment"&&!ceai&&typeof nsProdus==="function"?nsProdus(text,nutritie||{}):null;
+  const inainte=nota;nota=plafonat(nota,ns);
   let verdict=interzis||rele.length?"periculos":nota<80||mult.length||pentruTine.length?"atentie":"sigur";
   // nu spunem "sigur" dacă prea mult din listă nu e cunoscut
   if(verdict!=="periculos"&&(!ing.length||necunoscute.length/total>0.25)) verdict="nestiut";
 
-  // la ceaiuri și suplimente din plante nu se calculează Nutri-Score
-  const ceai=ing.some(i=>/^(Plantă|Laxativ)/.test(i.rol)&&i.pos<2)&&(nutritie||{}).kj==null;
   const motive=[];
   if(interzis) motive.push("Conține un alergen pe care l-ai bifat.");
   if(rele.length) motive.push("De evitat: "+rele.map(i=>i.afisat+(i.boli?" ("+i.boli+")":"")).join("; ")+".");
@@ -316,7 +325,8 @@ function analizeaza(text,profil,tip,nutritie){
   if(med.length) motive.push("Dacă iei medicamente, întreabă întâi medicul sau farmacistul: "+med.map(i=>i.afisat).join(", ")+".");
   if(strain) motive.push("Eticheta nu are listă în română, așa că am tradus ingredientele.");
   if(mult.length) motive.push("La 100 g are mult la: "+mult.map(x=>x.nume.toLowerCase()+" ("+String(x.g).replace(".",",")+" g)").join(", ")+".");
+  if(nota<inainte) motive.push("Scorul e limitat la "+nota+" pentru că are Nutri-Score "+ns.litera+".");
   if(necunoscute.length) motive.push(necunoscute.length+" ingrediente nu sunt în baza de date, deci nu le-am judecat.");
-  return {tip,tabel,ns:tip==="aliment"&&!ceai&&typeof nsProdus==="function"?nsProdus(text,nutritie||{}):null,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
+  return {tip,tabel,ns,verdict,nota:!ing.length?null:interzis?0:nota,orientativ:necunoscute.length>0,explicatie:motive.join(" "),pentruTine,ing,necunoscute,alergeni:[...alergeni].map(a=>ALERGENI[a]),urme:[...posibile].map(a=>ALERGENI[a])};
 }
 if(typeof module!=="undefined") module.exports={analizeaza};

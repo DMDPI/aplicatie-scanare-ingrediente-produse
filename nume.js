@@ -12,7 +12,7 @@ function numeCurat(s){
 }
 function notaNume(s){
   const n=norm(s).replace(/\s+/g," ").trim();
-  if(n.length<4||n.length>95||NUNUME.test(n)||(n.match(/[a-z]/g)||[]).length<n.replace(/ /g,"").length*.75) return 0;
+  if(n.length<4||n.length>95||/\d ?%/.test(n)||NUNUME.test(n)||(n.match(/[a-z]/g)||[]).length<n.replace(/ /g,"").length*.75) return 0;
   return /^supliment|^produs/.test(n)?2:FEL.test(n)?4:1;
 }
 /* {nume, nota} dintr-o poză; nota: 4+ sigur, 1 nesigur. */
@@ -23,6 +23,9 @@ function numeDinPoza(R){
     // "RO Cacao cu conținut redus de grăsime (…": textul românesc începe cu denumirea
     if(/^\W?RO\W{0,2}\p{Lu}\p{L}/u.test(p.text)&&!/^\W?ROM/.test(p.text)) pune(prop(p.text)[0],4,true);
     const n=norm(p.text),ro=n.search(ANTET_RO),m=ro>=0?ro:n.search(ANTET);if(m<0) continue;
+    // "… (RO) PRODUS „ADI” - CU ULEI DE PALMIER • Ingrediente:"
+    const lim=ro>=0&&p.text.slice(0,m).match(/^.*[(\[]RO[)\]]\s*(.{4,80})$/);
+    if(lim) out.push([lim[1].replace(/[·•"„“”]|\s[-–]\s/g," "),6,true]);
     const bonus=ro>=0?3:1,st=q=>q.x-q.w/2;
     if(m>3) for(const x of prop(p.text.slice(0,m))) pune(x,bonus+1,ro>=0);
     // rândurile lipite deasupra, pe aceeași coloană

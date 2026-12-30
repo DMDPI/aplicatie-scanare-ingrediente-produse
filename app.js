@@ -108,7 +108,7 @@ async function cauta(cod){
   $("tip").value=tip;punValori(tip==="aliment"?p.valori:{});
   const r=analizeaza(p.text||"-",profil,tip,iauValori());
   if(!p.text){r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie=(p.altaLimba?"În baza de date ingredientele nu sunt în română.":"Baza de date nu are lista de ingrediente.")+" Fotografiază lista de pe ambalaj și o adaug la acest produs."}
-  if(p.litera) r.ns={litera:p.litera,off:true};
+  if(p.litera){r.ns={litera:p.litera,off:true};r.nota=plafonat(r.nota,r.ns);if(r.nota<80&&r.verdict==="sigur") r.verdict="atentie"}
   // alergenii declarați în baza de date se adună cu cei din listă
   for(const [chei,unde] of [[p.alergeni,"alergeni"],[p.urme,"urme"]]) for(const a of chei){
     const n=ALERGENI[a];if(n&&!r.alergeni.includes(n)&&!r[unde].includes(n)) r[unde].push(n);

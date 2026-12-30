@@ -58,3 +58,6 @@ cuisoare=cloves
 ghimbir=djumbir
 sâmburi de vișin=mahlep
 condimente=spice,spices
+diclorura de calciu=calcium dichloride,calciumdichlorid,dichlorure de calcium
+clorura de calciu=calcium chloride,kalsiyum klorur
+ulei de palmier=palm yagi

@@ -88,7 +88,7 @@ const DB=[
 ["E500","bicarbonat de sodiu|carbonat de sodiu|carbonati de sodiu",0,"Agent de afânare","","",AD],
 ["E501 E503 E504","carbonat de potasiu|carbonati de potasiu|carbonati de magneziu|carbonat de amoniu|bicarbonat de amoniu|carbonat de magneziu",0,"Agent de afânare sau corector","","",AD],
 ["E508","clorura de potasiu",0,"Înlocuitor de sare","Atenție în bolile de rinichi.","",AD,"k"],
-["E509 E511","clorura de calciu|clorura de magneziu",0,"Întăritor","","",AD],
+["E509 E511","clorură de calciu|diclorură de calciu|clorură de magneziu",0,"Întăritor","","",AD],
 ["E524","hidroxid de sodiu",0,"Corector de aciditate","","",AD],
 ["E551","dioxid de siliciu",0,"Antiaglomerant","","",AD],
 ["E575","glucono-delta-lactona",0,"Acidifiant","","",AD],
