@@ -18,13 +18,14 @@ function nutrient(text){
   return null;
 }
 /* ce poate însemna o cifră citită: "g" iese des ca 9, iar virgula se pierde ("4,3 g" → "439") */
+let douaZecimale=false; // tabelul scrie toate cifrele cu două zecimale și fără "g": 15,79 e chiar 15,79
 function variante(s,zecimale){
   const m=norm(s).replace(/^[^\d]*/,"").match(/^(\d{1,4})(?:\s*[.,]\s*(\d{1,3}))?\s*(g|q)?/);
   if(!m) return [];
   const o=new Map(),pune=(x,c)=>{if(x<=100&&!(o.get(x)<=c)) o.set(x,c)};
   const [,a,b,g]=m;
   if(b!=null){
-    if(!g&&b.length>1&&/[98]$/.test(b)){pune(+(a+"."+b.slice(0,-1)),0);pune(+(a+"."+b),.3)}
+    if(!g&&b.length>1&&/[98]$/.test(b)&&!douaZecimale){pune(+(a+"."+b.slice(0,-1)),0);pune(+(a+"."+b),.3)}
     else pune(+(a+"."+b),0);
   }else{
     const intreg=(x,c)=>{pune(+x,c+(zecimale?.5:0));if(x.length>1) pune(+x/10,c+(zecimale?.2:.6))};
@@ -119,6 +120,8 @@ function peRanduri(texte,tot){
 }
 /* tot ce se poate scoate din poză: citirea pe coloane sau, dacă iese mai puțin, cea pe rânduri */
 function valoriPoza(texte,tot){
+  const cu2=texte.filter(t=>/^\W?\d{1,3}[.,]\d{2}$/.test(t.text.trim())&&!/[98]$/.test(t.text.trim())).length;
+  douaZecimale=cu2>=2&&!texte.some(t=>/\d\s?g\b/.test(t.text)&&/[.,]/.test(t.text));
   let r=valori(tot,tabelar(texte));const c=coloana(texte);
   if(!/100|(pentru|per|la)\s*10\b/i.test(tot)) return r;
   const scor=v=>["kj","gras","sat","gluc","zah","fibre","prot","sare"].filter(k=>v[k]!=null).length-(suspecte(v)?4:0)-(abatere(v)??.1)*5;

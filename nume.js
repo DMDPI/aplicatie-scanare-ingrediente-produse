@@ -27,6 +27,7 @@ function numeDinPoza(R){
     if(m>3) for(const x of prop(p.text.slice(0,m))) pune(x,bonus+1,ro>=0);
     // rândurile lipite deasupra, pe aceeași coloană
     let jos=p,bloc=[];
+    const rand=q=>P.filter(z=>z===q||(Math.abs(z.y-q.y)<q.h*.35&&Math.abs(z.h/q.h-1)<.3&&Math.abs(z.x-q.x)-(z.w+q.w)/2<q.h*.9)).sort((a,b)=>a.x-b.x).map(z=>z.text).join(" ");
     for(let i=0;i<3;i++){
       const sus=P.filter(q=>q!==p&&!bloc.includes(q)&&q.y<jos.y-jos.h*.4&&jos.y-q.y<Math.max(jos.h,q.h)*2&&st(q)<jos.x&&q.x+q.w/2>st(jos)&&Math.abs(st(q)-st(jos))<jos.h*8).sort((a,b)=>b.y-a.y)[0];
       if(!sus) break;
@@ -35,7 +36,7 @@ function numeDinPoza(R){
     bloc.forEach((q,i)=>{
       const sus=bloc[i+1];
       if(sus&&/(^| )(cu|de|din|și|si|sa|s)$|,$/i.test(q.text.trim())) pune(q.text+" "+sus.text,bonus+1,ro>=0);
-      for(const x of prop(q.text)) pune(x,bonus+(sus?0:.5),ro>=0);
+      for(const x of prop(rand(q))) pune(x,bonus+(sus?0:.5),ro>=0);
     });
   }
   // un rând care începe cu felul produsului, oriunde în poză

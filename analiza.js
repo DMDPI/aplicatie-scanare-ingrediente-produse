@@ -66,7 +66,7 @@ function valori(text,perechi){
     if(!m) continue;
     let x=m[1];
     if(!m[2]){ // fără "g": motorul îl citește adesea ca 8 sau 9 lipit de număr
-      if(/\.\d+[89]$/.test(x)) x=x.slice(0,-1);
+      if(/\.\d+[89]$/.test(x)&&!(typeof douaZecimale!=="undefined"&&douaZecimale)) x=x.slice(0,-1);
       else if(/^0[69]$/.test(x)) x="0";
       else if(sursa!==p) continue; // în rândurile de tabel cifra de lângă etichetă e sigură și fără "g"
     }
@@ -144,7 +144,7 @@ if(typeof DICT!=="undefined"){
 }
 const ANTET=/\b(sastojci|sestavine|osszetevok|icindekiler|icinde\s?\w{0,4}ler|icerik|ingredienti|ingredients|ingredientes|ingredienten|zutaten|skladniki|sklad|slozeni|zlozenie|perberesit?|sastav)\b\s*[:;.]?/;
 const URME=/moze da sadrz\w*|moze sadrz\w*|(?:lahko|lako) vsebuje(?: sledi)?|moze zawierac|muze obsahovat|moze obsahovat|may contain|puo contenere|peut contenir|traces eventuelles|kann (?=.{0,80}enthalten)|puede contener|mund te permbaje/;
-const GATA=/najbolje upotr|uporabno|cuvati|hraniti|uvoznik|uvozeno|proizved|proizvajalec|zemlja|drzava pore|najbolj|uretic|ureti[rn]|adres|store in|best before|produced|conservare|da consumarsi|prodotto (?:in|da)|mindestens|hergestellt|minoseg|forgalmaz|a conserver|a consommer|conservar|przechowyw|najlepiej|wyprod|skladuj|skladovat|minimalni trv|minimalna trv|prodhues|ne perdorim|mensei|\brainforest\b|vec informacij|za vise inform/;
+const GATA=/muhafaza|saklay|saklama|serin ve|tavsiye|son tuketim|(?:storage|reservation|storing) condition|\bkeep (?:in|cool|dry|refrig|away|out)|erhaltung|lager(?:n|ung|hinweis)|aufbewahr|\bkuhl\w* und trocken|tarolas|tarolja|tarolando|szaraz|conditions de conservation|modo de conserv|conservacion|cuvajte|cuva se|hranite|shranjuj|besin ogeleri|najbolje upotr|uporabno|cuvati|hraniti|uvoznik|uvozeno|proizved|proizvajalec|zemlja|drzava pore|najbolj|uretic|ureti[rn]|adres|store in|best before|produced|conservare|da consumarsi|prodotto (?:in|da)|mindestens|hergestellt|minoseg|forgalmaz|a conserver|a consommer|conservar|przechowyw|najlepiej|wyprod|skladuj|skladovat|minimalni trv|minimalna trv|prodhues|ne perdorim|mensei|\brainforest\b|vec informacij|za vise inform/;
 const RADACINI=[[/^(mlij?e[kcč]|mlec|mliec|mleko|mleczn|latt[ei]|milch|milk|lait|leche|tej(?!f)|qumesht|sut(u|lu)?$)/,"lapte"],[/^(soj|szoj|soya|soia)/,"soia"],
   [/^(psenic|pszen|bugday|buza|weizen|wheat|jecm|jeczm|razen|frument|trigo|gluten)/,"gluten"],[/^(sezam|sesam|susam|szezam)/,"susan"],[/^(kikirik|arasid|arachid|erdnus|foldimogyor|peanut|cacahu)/,"arahide"],
   [/^(ljesnj|lesnik|badem|orah|orasast|oresk|orzech|orech|jezgrast|findik|mogyor|mandul|dio(t|felek)?$|nuss|haselnus|mandel|noisett|amande|nocciol|mandorl|pistac|almond|hazelnut|walnut|nuts?$|almendr|avellan|arra$)/,"nuci"],
@@ -159,6 +159,16 @@ function alergeniStraini(text){
   }
   for(const x of w) for(const [re,a] of RADACINI) if(re.test(x)) g.add(a);
   return [...g];
+}
+/* după listă urmează orice alt text: ne oprim la prima propoziție în care nu recunoaștem aproape nimic */
+function doarIngrediente(t){
+  const P=t.split(/\.\s+(?=\p{L})/u);let n=1;
+  for(;n<P.length;n++){
+    const s=P[n].split(/[,;:()]/).map(x=>canon(x.replace(/[^a-z0-9]+/g," "))).filter(x=>x.length>2);
+    const bune=s.filter(x=>DIC.has(x)||/^e ?\d{3}/.test(x)).length;
+    if(s.length&&bune*2<s.length) break;
+  }
+  return P.slice(0,n).join(". ");
 }
 /* un ingredient străin: numele întreg, apoi cea mai lungă bucată cunoscută, apoi numele cu o literă greșită */
 function dinDictionar(seg){
@@ -190,14 +200,17 @@ function analizeaza(text,profil,tip,nutritie){
   const ro=t.search(/ingrediente\s*:/),start0=ro>=0?ro:start;
   // lista e în altă limbă doar dacă nu există una în română
   const antet=tip==="aliment"&&ro<0&&DIC.size?t.match(ANTET):null,strain=!!antet;
-  let urmeStraine="";
+  let urmeStraine="",declarat="";
   if(strain){
-    t=t.slice(antet.index+antet[0].length);
+    t=t.slice(antet.index+antet[0].length).replace(/\bmin\.?\s*(?=\d)/g,"");
+    // "Contains milk.", "Enthält Milch", "Süt içerir": alergeni siguri, scriși separat, după listă
+    for(const m of t.matchAll(/(?:^|[.\n;:]\s*)((?:contains|contiene|contem|contient|enthalt|sadrzi|vsebuje|zawiera|obsahuje|bevat|permban|allerg\w*|alerg\w*)\b(?!\s*(?:no|keine?|nema|brak)\b)[^.]*|[^.]*\b(?:tartalmaz|icerir)\b)/g)) declarat+=" "+m[1];
     // în turcă și maghiară "poate conține" stă la sfârșitul propoziției
     t=t.replace(/[^.]*\b(icerebilir|tartalmazhat\w*)[^.]*\.?/g,m=>{urmeStraine+=" "+m;return "."});
     const u=t.search(URME),g2=t.slice(3).search(GATA);
     if(u>=0){const r=t.slice(u).replace(URME," "),e=r.search(GATA);urmeStraine+=" "+(e>=0?r.slice(0,e):r).split(/\.\s/)[0];t=t.slice(0,u)}
     else if(g2>=0) t=t.slice(0,g2+3);
+    t=doarIngrediente(t);
   }else if(start>=0) t=t.slice(start0).replace(/^(ingrediente?|ingredients|inci|compozitie)\s*:/,"");
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
@@ -257,6 +270,7 @@ function analizeaza(text,profil,tip,nutritie){
   const alergeni=new Set(),posibile=new Set();
   ing.forEach(i=>i.tags.forEach(x=>ALERGENI[x]&&alergeni.add(x)));
   dinNume.forEach(x=>alergeni.add(x));
+  if(strain) alergeniStraini(declarat).forEach(x=>alergeni.add(x));
   if(strain) for(const x of alergeniStraini(urmeStraine)) if(!alergeni.has(x)) posibile.add(x);
   for(const x of alergeniIn(urme)) if(!alergeni.has(x)) posibile.add(x);
 
