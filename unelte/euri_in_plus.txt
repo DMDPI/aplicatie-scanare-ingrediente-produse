@@ -1,0 +1,199 @@
+# Coduri E care nu erau în db.js. cod ; nume|sinonime ; risc 0/1/2 ; ce este ; efecte ; boli ; statut ; etichete
+# statut: ue = pe lista oficială; n = neautorizat ca aditiv în UE; i = în UE nu e considerat aditiv; altfel textul se scrie ca atare
+E101a ; riboflavin-5'-fosfat ; 0 ; Vitamina B2, colorant galben ; ; ; În UE intră la E101, care este autorizat.
+E103 ; alcanina|crisoina ; 1 ; Colorant roșu ; ; ; n
+E105 ; galben rapid ab ; 2 ; Colorant galben sintetic (azoic) ; Colorant retras; siguranța nu a fost dovedită. ; ; n
+E106 ; flavin mononucleotid ; 0 ; Vitamina B2, colorant galben ; ; ; Număr vechi. În UE intră la E101, care este autorizat.
+E107 ; galben 2g ; 2 ; Colorant galben sintetic (azoic) ; Posibile alergii și astm la persoanele sensibile. ; ; n
+E111 ; portocaliu ggn ; 2 ; Colorant portocaliu sintetic (azoic) ; Colorant retras; siguranța nu a fost dovedită. ; ; n
+E121 ; rosu citric 2 ; 2 ; Colorant roșu sintetic pentru coaja portocalelor ; ; Posibil cancerigen (IARC 2B) ; n
+E125 ; ponceau sx|scarlet gn ; 2 ; Colorant roșu sintetic ; Colorant retras din alimente și în SUA. ; ; n
+E126 ; ponceau 6r ; 2 ; Colorant roșu sintetic ; Colorant retras; siguranța nu a fost dovedită. ; ; n
+E128 ; rosu 2g ; 2 ; Colorant roșu sintetic ; În corp se transformă în anilină. ; Risc de cancer care nu poate fi exclus ; Interzis în UE din 2007.
+E130 ; albastru indantren ; 2 ; Colorant albastru sintetic ; Colorant retras; siguranța nu a fost dovedită. ; ; n
+E143 ; verde solid fcf|verde rapid fcf ; 1 ; Colorant verde sintetic ; ; ; Permis în SUA, dar neautorizat în UE.
+E150 ; caramel colorant ; 1 ; Colorant caramel, tip neprecizat ; ; ; Autorizat în UE ca E150a, E150b, E150c sau E150d; tipurile c și d pot conține 4-MEI.
+E152 ; negru 7984 ; 2 ; Colorant negru sintetic ; Colorant retras; siguranța nu a fost dovedită. ; ; n
+E154 ; brun fk ; 2 ; Colorant maro sintetic ; EFSA nu i-a putut confirma siguranța. ; ; Retras din lista UE.
+E160 ; carotenoide ; 0 ; Colorant galben-portocaliu ; ; ; Autorizate în UE cu numerele E160a – E160e.
+E160f ; ester etilic al acidului beta-apo-8'-carotenic ; 1 ; Colorant portocaliu ; ; ; n
+E161 ; xantofile ; 1 ; Coloranți galbeni naturali ; ; ; Din această grupă, UE autorizează doar E161b (luteina) și, foarte limitat, E161g.
+E161a ; flavoxantina ; 1 ; Colorant galben natural ; ; ; n
+E161c ; criptoxantina ; 1 ; Colorant galben natural ; ; ; n
+E161d ; rubixantina ; 1 ; Colorant galben natural ; ; ; n
+E161e ; violaxantina ; 1 ; Colorant galben natural ; ; ; n
+E161f ; rodoxantina ; 1 ; Colorant natural ; ; ; n
+E161g ; cantaxantina ; 1 ; Colorant portocaliu ; În doze mari se poate depune în ochi. ; ; În UE este permis doar foarte limitat și nu se vinde direct consumatorilor.
+E161h ; zeaxantina ; 0 ; Colorant galben natural, prezent și în legume ; ; ; i
+E161i ; citranaxantina ; 1 ; Colorant galben ; ; ; n
+E161j ; astaxantina ; 1 ; Pigment roșu din alge și crustacee ; ; ; i
+E164 ; colorant din sofran ; 0 ; Colorant galben din șofran ; ; ; În UE șofranul este condiment, nu aditiv.
+E165 ; albastru de gardenia ; 1 ; Colorant albastru din fructe de gardenia ; ; ; n
+E166 ; colorant din lemn de santal ; 1 ; Colorant roșu din lemn ; ; ; n
+E181 ; tanin|taninuri|acid tanic ; 1 ; Substanță din plante, limpezește băuturile ; În cantități mari scade absorbția fierului. ; ; i
+E182 ; orceina|orseina ; 1 ; Colorant violet din licheni ; ; ; n
+E201 ; sorbat de sodiu ; 1 ; Conservant ; ; ; n
+E209 ; heptilparaben ; 1 ; Conservant (paraben) ; Posibile reacții alergice. ; Suspiciune de efect hormonal ; n
+E216 ; p-hidroxibenzoat de propil|propilparaben ; 2 ; Conservant (paraben) ; Poate influența hormonii. ; Efecte asupra fertilității la animale ; Interzis în alimente în UE din 2006.
+E217 ; p-hidroxibenzoat de propil sodic ; 2 ; Conservant (paraben) ; Poate influența hormonii. ; Efecte asupra fertilității la animale ; Interzis în alimente în UE din 2006.
+E225 ; sulfit de potasiu|disulfit de calciu ; 1 ; Conservant (sulfit) ; Dureri de cap, iar la astmatici dificultăți de respirație. ; Crize de astm, intoleranță la sulfiți ; n ; sulfiti
+E230 ; bifenil ; 2 ; Fungicid folosit pe coaja citricelor ; Iritant. ; ; Retras din lista UE de aditivi.
+E231 ; ortofenilfenol ; 1 ; Fungicid folosit pe coaja citricelor ; Iritant. Spală bine citricele. ; ; Nu mai e aditiv în UE; e reglementat ca pesticid.
+E232 ; ortofenilfenolat de sodiu ; 2 ; Fungicid folosit pe coaja citricelor ; Iritant. Spală bine citricele. ; Posibil cancerigen (IARC 2B) ; Retras din lista UE de aditivi.
+E233 ; tiabendazol ; 1 ; Fungicid folosit pe coaja citricelor și a bananelor ; Nu folosi coaja la gătit și spală-te pe mâini după curățare. ; ; Nu mai e aditiv în UE; e reglementat ca pesticid.
+E236 ; acid formic ; 1 ; Conservant ; Iritant în cantități mari. ; ; n
+E237 ; formiat de sodiu ; 1 ; Conservant ; ; ; n
+E238 ; formiat de calciu ; 1 ; Conservant ; ; ; n
+E240 ; formaldehida|formol ; 2 ; Conservant ; Iritant puternic. ; Cancerigen (IARC grupa 1, prin inhalare) ; n
+E241 ; guma de guaiac ; 1 ; Conservant din rășină ; ; ; n
+E243 ; etil lauroil arginat ; 1 ; Conservant pentru unele preparate din carne ; ; ; ue
+E246 ; glicolipide ; 0 ; Conservant natural pentru băuturi ; ; ; ue
+E264 ; acetat de amoniu ; 1 ; Corector de aciditate ; ; ; n
+E265 ; acid dehidroacetic ; 1 ; Conservant ; ; ; n
+E266 ; dehidroacetat de sodiu ; 1 ; Conservant ; ; ; n
+E267 ; otet tamponat ; 0 ; Conservant pe bază de oțet ; ; ; ue
+E303 ; ascorbat de potasiu ; 0 ; Vitamina C, antioxidant ; ; ; n
+E307a ; d-alfa-tocoferol ; 0 ; Vitamina E, antioxidant ; ; ; În UE se folosesc numerele E306 – E309, autorizate.
+E307b ; concentrat de tocoferoli ; 0 ; Vitamina E, antioxidant ; ; ; În UE se folosesc numerele E306 – E309, autorizate.
+E307c ; dl-alfa-tocoferol ; 0 ; Vitamina E, antioxidant ; ; ; În UE se folosesc numerele E306 – E309, autorizate.
+E313 ; galat de etil ; 1 ; Antioxidant sintetic ; ; ; n
+E314 ; rasina de guaiac ; 1 ; Antioxidant din rășină ; ; ; n
+E317 ; izoascorbat de potasiu|eritorbat de potasiu ; 1 ; Antioxidant ; ; ; n
+E318 ; izoascorbat de calciu|eritorbat de calciu ; 1 ; Antioxidant ; ; ; n
+E322a ; lecitina de ovaz ; 0 ; Emulgator din ovăz ; ; Atenție la boala celiacă ; ue ; gluten
+E323 ; anoxomer ; 1 ; Antioxidant sintetic ; ; ; n
+E324 ; etoxichina ; 2 ; Antioxidant sintetic ; Siguranța nu a putut fi confirmată de EFSA. ; ; Neautorizat în alimente în UE; suspendat și din hrana animalelor.
+E328 ; lactat de amoniu ; 1 ; Corector de aciditate ; ; ; n
+E329 ; lactat de magneziu ; 0 ; Corector de aciditate, sursă de magneziu ; ; ; n
+E342 ; fosfat de amoniu|fosfati de amoniu|fosfat de diamoniu ; 1 ; Fosfat ; Aport mare de fosfor. ; Boli de rinichi (agravare) ; n ; f
+E344 ; citrat de lecitina ; 1 ; Emulgator ; ; ; n
+E345 ; citrat de magneziu|dicitrat de trimagneziu ; 0 ; Corector de aciditate, sursă de magneziu ; În cantități mari are efect laxativ. ; ; ue
+E349 ; malat de amoniu ; 1 ; Corector de aciditate ; ; ; n
+E359 ; adipat de amoniu ; 1 ; Corector de aciditate ; ; ; n
+E364 ; succinat de sodiu ; 1 ; Potențiator de gust ; ; ; n
+E365 ; fumarat de sodiu ; 1 ; Corector de aciditate ; ; ; n
+E366 ; fumarat de potasiu ; 1 ; Corector de aciditate ; ; ; n
+E367 ; fumarat de calciu ; 1 ; Corector de aciditate ; ; ; n
+E368 ; fumarat de amoniu ; 1 ; Corector de aciditate ; ; ; n
+E370 ; heptonolactona ; 1 ; Corector de aciditate ; ; ; n
+E375 ; acid nicotinic|nicotinamida ; 0 ; Vitamina B3 ; În doze mari poate înroși pielea. ; ; În UE este vitamină adăugată, nu aditiv.
+E381 ; citrat de fier si amoniu ; 1 ; Sursă de fier ; ; ; i
+E383 ; glicerofosfat de calciu ; 1 ; Sursă de calciu ; ; ; i
+E384 ; citrat de izopropil ; 1 ; Antioxidant ; ; ; n
+E387 ; oxistearina ; 1 ; Antioxidant pentru uleiuri ; ; ; n
+E388 ; acid tiodipropionic ; 1 ; Antioxidant ; ; ; n
+E389 ; tiodipropionat de dilauril ; 1 ; Antioxidant ; ; ; n
+E391 ; acid fitic ; 1 ; Antioxidant din cereale ; Scade absorbția fierului și a zincului. ; ; n
+E399 ; lactobionat de calciu ; 1 ; Stabilizator ; ; ; n
+E408 ; glican din drojdie ; 1 ; Îngroșător din drojdie ; ; ; n
+E409 ; arabinogalactan ; 1 ; Îngroșător din lemn de zadă ; ; ; n
+E411 ; guma de ovaz ; 1 ; Îngroșător din ovăz ; ; ; n ; gluten
+E419 ; guma ghatti ; 1 ; Îngroșător ; ; ; n
+E423 ; guma arabica modificata cu acid octenilsuccinic|guma arabica modificata ; 0 ; Emulgator ; ; ; ue
+E424 ; curdlan ; 1 ; Gelifiant obținut prin fermentare ; ; ; Nu apare în lista UE consolidată la 18 august 2026.
+E428 ; gelatina e428 ; 0 ; Gelifiant din piele și oase ; Nu este vegetariană. ; ; În UE gelatina este ingredient, nu aditiv.
+E429 ; peptona ; 1 ; Proteine descompuse parțial ; ; ; i
+E430 ; stearat de polioxietilena 8 ; 1 ; Emulgator sintetic ; ; ; n
+E441 ; ulei de rapita hidrogenat supergliceric ; 1 ; Emulgator ; ; ; n
+E443 ; ulei vegetal bromurat ; 2 ; Stabilizator pentru băuturi ; Bromul se acumulează în corp. ; Efecte asupra tiroidei la animale ; Neautorizat în UE; interzis și în SUA din 2024.
+E446 ; succistearina ; 1 ; Emulgator ; ; ; n
+E456 ; poliaspartat de potasiu ; 0 ; Stabilizator pentru vin ; ; ; ue
+E457 ; alfa-ciclodextrina ; 0 ; Fibră solubilă ; Balonare în cantități mari. ; ; i
+E458 ; gama-ciclodextrina ; 0 ; Stabilizator din amidon ; ; ; i
+E463a ; hidroxipropilceluloza de joasa substitutie ; 0 ; Agent pentru tablete ; ; ; ue
+E467 ; etilhidroxietilceluloza ; 1 ; Îngroșător ; ; ; n
+E470 ; saruri de acizi grasi ; 0 ; Emulgator și antiaglomerant ; ; ; Autorizate în UE cu numerele E470a și E470b.
+E472 ; esteri ai mono si digliceridelor ; 1 ; Emulgator ; Semn de produs ultraprocesat. ; ; Autorizați în UE cu numerele E472a – E472f.
+E472g ; monogliceride succinilate ; 1 ; Emulgator ; ; ; n
+E473a ; oligoesteri de zaharoza ; 1 ; Emulgator ; ; ; n
+E478 ; esteri lactilati ai acizilor grasi cu glicerol ; 1 ; Emulgator ; ; ; n
+E480 ; dioctil sulfosuccinat de sodiu ; 1 ; Emulgator, agent de umezire ; Are efect laxativ în doze mari. ; ; n
+E484 ; citrat de stearil ; 1 ; Emulgator ; ; ; n
+E485 ; stearoil fumarat de sodiu ; 1 ; Emulgator pentru pâine ; ; ; n
+E486 ; stearoil fumarat de calciu ; 1 ; Emulgator pentru pâine ; ; ; n
+E487 ; laurilsulfat de sodiu ; 1 ; Emulgator, detergent ; Poate irita gura și stomacul. ; ; n
+E488 ; mono si digliceride etoxilate ; 1 ; Emulgator sintetic ; ; ; n
+E489 ; ester de metil glucozida cu ulei de cocos ; 1 ; Emulgator ; ; ; n
+E496 ; trioleat de sorbitan ; 1 ; Emulgator ; ; ; n
+E505 ; carbonat feros ; 1 ; Sursă de fier ; ; ; i
+E510 ; clorura de amoniu ; 1 ; Sare folosită la lemn-dulce sărat și panificație ; De evitat în cantități mari. ; Boli de rinichi sau de ficat (agravare) ; i
+E518 ; sulfat de magneziu ; 0 ; Sare de magneziu ; În cantități mari are efect laxativ. ; ; i
+E519 ; sulfat de cupru ; 1 ; Sursă de cupru ; Toxic în cantități mari. ; ; În UE se folosește doar ca sursă de cupru, nu ca aditiv.
+E537 ; hexacianomanganat feros ; 1 ; Antiaglomerant ; ; ; n
+E539 ; tiosulfat de sodiu ; 1 ; Antioxidant ; ; ; n
+E542 ; fosfat din oase|fosfat osos ; 1 ; Antiaglomerant din oase de animale ; Nu este vegetarian. ; ; n ; f
+E546 ; pirofosfat de magneziu ; 1 ; Fosfat ; Aport mare de fosfor. ; ; n ; f
+E550 ; silicat de sodiu ; 1 ; Antiaglomerant ; ; ; n
+E553a ; silicat de magneziu|trisilicat de magneziu ; 0 ; Antiaglomerant ; ; ; ue
+E553b ; talc ; 1 ; Antiaglomerant mineral ; ; Probabil cancerigen (IARC 2A, 2024), pe baza inhalării și a folosirii genitale ; ue
+E560 ; silicat de potasiu ; 1 ; Antiaglomerant ; ; ; n
+E571 ; stearat de amoniu ; 1 ; Antiaglomerant ; ; ; n
+E572 ; stearat de magneziu ; 0 ; Antiaglomerant, frecvent în tablete ; ; ; În UE intră la E470b, care este autorizat.
+E573 ; stearat de aluminiu ; 1 ; Antiaglomerant ; Conține aluminiu; aportul total trebuie limitat. ; ; n
+E580 ; gluconat de magneziu ; 0 ; Sursă de magneziu ; ; ; i
+E636 ; maltol ; 1 ; Potențiator de gust, miros de caramel ; ; ; În UE este folosit ca aromă, nu ca aditiv.
+E637 ; etil maltol ; 1 ; Potențiator de gust, miros de caramel ; ; ; În UE este folosit ca aromă, nu ca aditiv.
+E639 ; alanina ; 0 ; Aminoacid, gust dulceag ; ; ; i
+E642 ; clorhidrat de lizina ; 0 ; Aminoacid ; ; ; i
+E710 ; spiramicina ; 2 ; Antibiotic ; Favorizează rezistența bacteriilor la antibiotice. ; ; n
+E713 ; tilozina ; 2 ; Antibiotic ; Favorizează rezistența bacteriilor la antibiotice. ; ; n
+E900b ; metilfenilpolisiloxan ; 1 ; Antispumant ; ; ; n
+E905a ; ulei mineral alimentar ; 2 ; Agent de glazurare din petrol ; Unele uleiuri minerale se acumulează în corp. ; ; n
+E905b ; vaselina ; 1 ; Agent de glazurare din petrol ; ; ; n
+E905c ; ceara de petrol|parafina ; 1 ; Agent de glazurare din petrol ; ; ; În UE este autorizată doar ceara microcristalină, cu numărul E905.
+E906 ; gumirasina de benzoe ; 1 ; Agent de glazurare din rășină ; Posibile reacții alergice. ; ; n
+E908 ; ceara de tarate de orez ; 1 ; Agent de glazurare ; ; ; n
+E909 ; ceara de spermanteti ; 1 ; Ceară din cașalot ; ; ; n
+E910 ; esteri de ceara ; 1 ; Agent de glazurare ; ; ; n
+E911 ; esteri metilici ai acizilor grasi ; 1 ; Agent de glazurare ; ; ; n
+E913 ; lanolina ; 1 ; Ceară din lână ; Posibile reacții alergice. ; ; n
+E915 ; esteri de colofoniu ; 1 ; Agent de glazurare din rășină ; Posibile reacții alergice. ; ; n
+E917 ; iodat de potasiu e917 ; 0 ; Sursă de iod ; ; ; În UE se folosește la iodarea sării, nu ca aditiv.
+E918 ; oxizi de azot ; 2 ; Agent de tratare a făinii ; Gaz toxic la inhalare. ; ; n
+E919 ; clorura de nitrozil ; 2 ; Agent de tratare a făinii ; Gaz toxic la inhalare. ; ; n
+E921 ; cistina ; 0 ; Aminoacid, agent de tratare a făinii ; ; ; În UE este autorizată doar L-cisteina, E920.
+E922 ; persulfat de potasiu ; 1 ; Agent de tratare a făinii ; Posibile alergii și astm. ; ; n
+E923 ; persulfat de amoniu ; 1 ; Agent de tratare a făinii ; Posibile alergii și astm. ; ; n
+E924a ; bromat de potasiu ; 2 ; Agent de tratare a făinii ; Toxic pentru rinichi în doze mari. ; Posibil cancerigen (IARC 2B) ; n
+E924b ; bromat de calciu ; 2 ; Agent de tratare a făinii ; Din aceeași familie cu bromatul de potasiu. ; ; n
+E925 ; clor gazos ; 1 ; Înălbitor pentru făină ; ; ; n
+E926 ; dioxid de clor ; 1 ; Înălbitor pentru făină ; ; ; n
+E927a ; azodicarbonamida ; 2 ; Agent de tratare a făinii ; La copt formează semicarbazidă. ; Astm la cei care o inhalează la locul de muncă ; Interzisă în alimente în UE.
+E928 ; peroxid de benzoil ; 1 ; Înălbitor pentru făină ; ; ; n
+E929 ; peroxid de acetona ; 2 ; Agent de tratare a făinii ; Substanță instabilă și iritantă. ; ; n
+E930 ; peroxid de calciu ; 1 ; Agent de tratare a făinii ; ; ; n
+E940 ; diclordifluormetan ; 1 ; Gaz propulsor ; Distruge stratul de ozon. ; ; n
+E945 ; cloropentafluoretan ; 1 ; Gaz propulsor ; Distruge stratul de ozon. ; ; n
+E946 ; octafluorociclobutan ; 1 ; Gaz propulsor ; Gaz cu efect de seră puternic. ; ; n
+E956 ; alitam ; 1 ; Îndulcitor artificial ; Întreține pofta de dulce. ; ; n
+E958 ; glicirizina ; 1 ; Îndulcitor din lemn-dulce ; În cantități mari crește tensiunea și scade potasiul. ; Hipertensiune (agravare) ; În UE este folosită ca aromă, nu ca îndulcitor autorizat. ; h
+E960a ; glicozide steviolice din stevia ; 0 ; Îndulcitor din stevie ; ; ; ue
+E960b ; glicozide steviolice obtinute prin fermentatie ; 0 ; Îndulcitor obținut prin fermentație ; ; ; ue
+E960c ; glicozide steviolice produse enzimatic ; 0 ; Îndulcitor din stevie, prelucrat cu enzime ; ; ; ue
+E960d ; glicozide steviolice glucozilate ; 0 ; Îndulcitor din stevie, prelucrat cu enzime ; ; ; ue
+E963 ; tagatoza ; 0 ; Îndulcitor cu puține calorii ; Balonare în cantități mari. ; ; i
+E1000 ; acid colic ; 1 ; Emulgator din bilă ; ; ; n
+E1001 ; saruri de colina ; 1 ; Emulgator, sursă de colină ; ; ; n
+E1100 ; amilaza|alfa-amilaza ; 0 ; Enzimă pentru panificație ; Rar alergii la cei care lucrează cu făină. ; ; e
+E1101 ; proteaza|proteaze|papaina|bromelaina ; 0 ; Enzimă care descompune proteinele ; Rar reacții alergice. ; ; e
+E1102 ; glucozoxidaza ; 0 ; Enzimă ; ; ; e
+E1104 ; lipaza|lipaze ; 0 ; Enzimă care descompune grăsimile ; ; ; e
+E1206 ; copolimer metacrilat neutru ; 0 ; Înveliș pentru tablete ; ; ; ue
+E1207 ; copolimer metacrilat anionic ; 0 ; Înveliș pentru tablete ; ; ; ue
+E1208 ; copolimer polivinilpirolidona-vinil acetat ; 0 ; Înveliș pentru tablete ; ; ; ue
+E1209 ; copolimer grefat de alcool polivinilic si polietilenglicol ; 0 ; Înveliș pentru tablete ; ; ; ue
+E1210 ; carbomer ; 0 ; Îngroșător pentru suplimente ; ; ; ue
+E1400 ; dextrina|dextrine ; 0 ; Amidon descompus prin căldură ; ; ; i
+E1401 ; amidon tratat cu acid ; 0 ; Îngroșător din amidon ; ; ; i
+E1402 ; amidon tratat alcalin ; 0 ; Îngroșător din amidon ; ; ; i
+E1403 ; amidon albit ; 0 ; Îngroșător din amidon ; ; ; i
+E1405 ; amidon tratat cu enzime ; 0 ; Îngroșător din amidon ; ; ; i
+E1411 ; glicerol de diamidon ; 1 ; Îngroșător din amidon ; ; ; n
+E1421 ; acetat de amidon cu acetat de vinil ; 1 ; Îngroșător din amidon ; ; ; n
+E1423 ; glicerol de diamidon acetilat ; 1 ; Îngroșător din amidon ; ; ; n
+E1430 ; glicerina de diamidon ; 1 ; Îngroșător din amidon ; ; ; n
+E1441 ; glicerina de diamidon hidroxipropilat ; 1 ; Îngroșător din amidon ; ; ; n
+E1443 ; glicerol de diamidon hidroxipropilat ; 1 ; Îngroșător din amidon ; ; ; n
+E1503 ; ulei de ricin ; 1 ; Agent de acoperire, solvent ; În cantități mari are efect laxativ. ; ; n
+E1504 ; acetat de etil ; 0 ; Solvent pentru arome ; ; ; În UE este solvent sau aromă, nu aditiv.
+E1510 ; etanol ; 1 ; Alcool, solvent pentru arome ; ; De evitat în sarcină în cantități mari ; În UE este ingredient sau solvent, nu aditiv.

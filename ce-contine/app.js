@@ -20,9 +20,12 @@ Object.assign(DIA,{grasi:"grași"});
 const cuA=n=>n.replace(/([a-zăâîșț]{3,}(?:in|oz|on))a(?![a-zăâîșț]| [a-z]\d*$)/gi,"$1ă");
 const COD_NUME=new Map();   // forma de comparat a numelui → codul lui exact
 for(const [c,l] of Object.entries(NUME_E)) for(const n of l.split("|")) COD_NUME.set(canon(norm(n)),c);
-const scrieCod=c=>c.toUpperCase().replace(/[A-F]$/,x=>x.toLowerCase());
+const scrieCod=c=>c.toUpperCase().replace(/[A-J]$/,x=>x.toLowerCase());
 const codBaza=c=>SETURI.aliment.codes[c.toLowerCase()];
-const numeCod=c=>cuA(frumos((NUME_E[c]||codBaza(c).nume).split("|")[0]));
+const numeCod=c=>{
+  if(UE[c]) return UE[c].replace(/\s*\([^)]*\)$/,"");
+  return cuA(frumos((NUME_E[c]||codBaza(c).nume).split("|")[0].replace(/ e\d{3}$/,"")));
+};
 /* scrise fără cod, acestea sunt alimente, nu aditivi */
 const ALIMENTE=new Set(["otet","sfecla","sfecla rosie"]);
 /* un ingredient găsit de analiză poate aduna mai multe nume ("Acid citric, Citrat de sodiu"): fiecare devine un rând */
@@ -111,18 +114,23 @@ const ECRANE={
     const o=x.o,f="banda f"+o.risc,cod=x.cod&&x.cod!=="E14xx"?x.cod:null;
     const banda=(t,...c)=>p.append(el("div",f,t),...c.map(y=>el("p",null,y)));
     p.append(el("div",f+" sus",x.cod||x.nume));
-    const nume=[...new Set((cod&&NUME_E[cod]?NUME_E[cod]:(o.toate||o.nume)).split("|").map(n=>cuA(frumos(n))))].filter(n=>x.cod||norm(n)!==norm(x.nume));
+    const nume=[...(cod&&UE[cod]?[UE[cod]]:[]),...(cod&&NUME_E[cod]?NUME_E[cod]:(TOATE.get(o.nume)||o.nume)).split("|").map(n=>cuA(frumos(n.replace(/ e\d{3}$/,""))))].filter((n,i,l)=>l.findIndex(m=>norm(m)===norm(n))===i).filter(n=>x.cod||norm(n)!==norm(x.nume));
     if(x.cod&&!nume.some(n=>norm(n)===norm(x.nume))) nume.unshift(x.nume);
-    if(nume.length){p.append(el("p",null,x.cod?"Denumiri:":"Alte denumiri:"),el("ul","den",...nume.slice(0,10).map(n=>el("li",null,n))))}
+    if(nume.length){p.append(el("p",null,x.cod?"Denumiri:":"Alte denumiri:"),el("ul","den",...nume.slice(0,12).map(n=>el("li",null,n))))}
     if(o.rol) p.append(el("p",null,o.rol.replace(/\.?$/,".")));
     const risc=[o.efecte,o.boli&&"Boli asociate: "+o.boli.replace(/\.?$/,".")].filter(Boolean);
     banda("Riscuri",...(risc.length?risc:["Nu are riscuri cunoscute la cantitățile obișnuite."]));
-    if(o.dovezi) p.append(el("p",null,o.dovezi));
+    // "autorizat în UE" se spune mai jos, din lista oficială
+    if(o.dovezi&&!/^Aditiv (permis|autorizat) în UE/.test(o.dovezi)) p.append(el("p",null,o.dovezi));
     if(cod&&DOZA[cod]) banda("Doza zilnică","Cel mult "+DOZA[cod]+" mg pe kg corp pe zi, adică "+String(Math.round(DOZA[cod].replace(",",".")*600)/10).replace(".",",")+" mg pentru un om de 60 kg.");
     const t=o.tags||[],restr=[t.includes("q")&&"Interzis persoanelor cu fenilcetonurie.",t.includes("p")&&"De evitat în sarcină.",t.includes("c")&&"Eticheta trebuie să avertizeze că poate afecta atenția copiilor.",
       t.includes("sulfiti")&&"De evitat de cei cu astm sau sensibili la sulfiți.",t.includes("f")&&"Cei cu boli de rinichi trebuie să limiteze fosfații.",t.includes("m")&&"Dacă iei medicamente, întreabă medicul sau farmacistul.",
       ...t.filter(a=>ALERGENI[a]&&a!=="sulfiti").map(a=>"Alergen: "+ALERGENI[a].toLowerCase()+".")].filter(Boolean);
     if(restr.length) banda("Restricții",...restr);
+    if(cod){
+      const e=UE[cod]||UE[cod.replace(/[a-z]$/,"")];
+      p.append(el("p","cutie "+(e?"b":"g"),e?"Pe lista UE de aditivi autorizați ("+UE_DATA+"), în limite stabilite.":"Nu apare sub acest număr pe lista UE de aditivi autorizați ("+UE_DATA+")."));
+    }
     p.append(el("p","nota","Informații generale, din evaluări publice (EFSA, OMS, IARC). Nu înlocuiesc sfatul medicului."));
     return x.cod||x.nume;
   },
@@ -156,7 +164,7 @@ const ECRANE={
       c.onchange=()=>{profil=c.checked?[...profil,k]:profil.filter(x=>x!==k);store("profil",profil);if(produs&&produs.text&&!produs.vechi) judeca()};
       d.append(el("label",null,c,v));
     }
-    p.append(d,el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Versiunea 33"));
+    p.append(d,el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Versiunea 34"));
     return "Informații";
   }
 };
@@ -168,7 +176,7 @@ const ADITIVI=[],ALTELE=[],TOATE=new Map();
   for(const [tip,db] of [["aliment",DB],["cosmetic",DB_COS],["detergent",DB_DET]]) for(const r of db){
     const l=tip==="aliment"?r[0].split(" ").filter(Boolean):[],toate=r[1],o={nume:toate.split("|")[0],risc:r[2],rol:r[3],efecte:r[4],boli:r[5],dovezi:r[6],tags:(r[7]||"").split(" ").filter(Boolean)};
     if(!TOATE.has(o.nume)) TOATE.set(o.nume,toate);
-    for(const c of l) if(!coduri.has(c)){const n=NUME_E[c]||toate;coduri.set(c,{cod:c,nume:cuA(frumos(n.split("|")[0].replace(/ e\d{3}$/,""))),o,cauta:n.split("|").map(x=>canon(norm(x)))})}
+    for(const c of l) if(!coduri.has(c)){const n=NUME_E[c]||toate;coduri.set(c,{cod:c,nume:numeCod(c),o,cauta:(n+"|"+(UE[c]||"")).split("|").map(x=>canon(norm(x))).filter(Boolean)})}
     if(!l.length&&!nume.has(norm(o.nume))){nume.add(norm(o.nume));ALTELE.push({cod:null,nume:frumos(o.nume),o,cauta:toate.split("|").map(x=>canon(norm(x)))})}
   }
   ADITIVI.push(...[...coduri.values()].sort((a,b)=>parseInt(a.cod.slice(1))-parseInt(b.cod.slice(1))||a.cod.localeCompare(b.cod)));

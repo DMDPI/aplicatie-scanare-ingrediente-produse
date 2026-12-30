@@ -1,7 +1,7 @@
-const V="scaner-v33";
+const V="scaner-v34";
 /* modelele de citire sunt mari: stau separat și se descarcă o singură dată, nu la fiecare versiune */
 const M="modele-v6";
-const F=["./","index.html","app.js","db.js","db2.js","db3.js","dictionar.js","analiza.js","nutriscore.js","cod.js","cod/zxing.js","cod/zxing_reader.wasm","ocr.js","tabel.js","nume.js","citire.js","aditivi.js","ce-contine/","ce-contine/index.html","ce-contine/app.js","ce-contine/manifest.webmanifest","ce-contine/icon-192.png","ce-contine/icon-512.png","manifest.webmanifest","icon-192.png","icon-512.png"];
+const F=["./","index.html","app.js","db.js","db2.js","db3.js","euri.js","dictionar.js","analiza.js","nutriscore.js","cod.js","cod/zxing.js","cod/zxing_reader.wasm","ocr.js","tabel.js","nume.js","citire.js","aditivi.js","ce-contine/","ce-contine/index.html","ce-contine/app.js","ce-contine/manifest.webmanifest","ce-contine/icon-192.png","ce-contine/icon-512.png","manifest.webmanifest","icon-192.png","icon-512.png"];
 const MODELE=["pp/ort.wasm.min.js","pp/ort-wasm-simd-threaded.mjs","pp/ort-wasm-simd-threaded.wasm","pp/det.onnx","pp/rec.onnx","pp/dict.txt"];
 const nou=u=>new Request(u,{cache:"reload"});
 self.addEventListener("install",e=>e.waitUntil((async()=>{

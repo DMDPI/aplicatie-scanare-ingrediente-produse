@@ -10,7 +10,7 @@ const canon=s=>s.replace(/-/g," ").replace(/\b(de|din|cu)\b/g," ").replace(/\s+/
 const frumos=s=>{const t=/[ăâîșț]/.test(s)?s:s.replace(/[a-z]+/g,w=>DIA[w]||w).replace("cera albă","cera alba").replace(/(vitamina )([a-z]\d*)$/,(m,a,b)=>a+b.toUpperCase());return t[0].toUpperCase()+t.slice(1)};
 function construieste(db){
   // cuvintele scrise cu diacritice în baza de date le completează pe cele scrise fără
-  for(const r of db) for(const w of r[1].split(/[ |-]/)) if(/[ăâîșț]/.test(w)) DIA[norm(w)]??=w;
+  for(const r of db) for(const w of r[1].split(/[ |-]/)) if(/[ăâîșț]/.test(w)&&w!=="în") DIA[norm(w)]??=w;
   const index=[],codes={};
   db.forEach(r=>{
     const o={cod:r[0],nume:r[1].split("|")[0],risc:r[2],rol:r[3],efecte:r[4],boli:r[5],dovezi:r[6],tags:(r[7]||"").split(" ").filter(Boolean)};
@@ -222,6 +222,8 @@ function analizeaza(text,profil,tip,nutritie){
   t=t.split(/produs nestandardizat|procentul de|tara de orig|dupa deschidere|expira la/)[0];
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de|condit\w* de (?:depozit|pastr)|a se depozita|a se tine|pastrati |depozitati |temperatura de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
+  // nume de aditivi care au virgule în ele
+  t=t.replace(/(?:1 ?, ?2-? ?propandiol|propan-? ?1 ?, ?2-? ?diol(?:ului)?)/g,"propilenglicol").replace("alginat de propilenglicol","alginat de propilen glicol").replace(/esteri(?:i)? ai propilenglicol cu acizii? grasi/,"esteri de propilen glicol").replace(/saruri(?: de)? sodiu, potasiu si calciu ale acizilor grasi/g,"e470a").replace(/(ceara de albine),? alba si galbena/g,"$1");
   // "vitamine (B3, B5, D)" → numele fiecărei vitamine
   t=t.replace(/vitamin[ae]\w*\s*\(([^)]*)\)?/g,(m,l)=>l.split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>/^[a-z]\d{0,2}$/.test(x)?"vitamina "+x:x).join(", "));
   t=t.split(/certif\w*c|produs in romania|locul de proven|pentru detalii|vizitati|\bra\.org/)[0];
@@ -254,10 +256,10 @@ function analizeaza(text,profil,tip,nutritie){
     // "frunze de senna", "fructe de fenicul": contează planta
     if(tip==="aliment"&&!INDEX.some(x=>x[0]===canon(seg))) seg=seg.replace(/^(frunze|radacin[ai]|rizomi?|flori|fructe|scoarta|planta|partea aeriana|parti(?:le)? aeriene)( uscate?)? de (?!padure|mare\b)/,"");
     let rest=" "+canon(seg)+" ",hit=false;
-    rest=rest.replace(/ (e\d{3,4}[a-f]?)(?= )/g,(m,c)=>{
-      const o=CODES[c]||CODES[c.replace(/[a-f]$/,"")];
+    rest=rest.replace(/ (e\d{3,4}[a-j]?)(?= )/g,(m,c)=>{
+      const o=CODES[c]||CODES[c.replace(/[a-j]$/,"")];
       if(!o) return m;
-      add(o,o.nume+" ("+c.toUpperCase().replace(/[A-F]$/,x=>x.toLowerCase())+")");hit=true;return " ";
+      add(o,o.nume+" ("+c.toUpperCase().replace(/[A-J]$/,x=>x.toLowerCase())+")");hit=true;return " ";
     });
     for(const [n,o,nume] of INDEX){
       const k=" "+n+" ";

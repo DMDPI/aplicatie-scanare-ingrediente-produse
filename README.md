@@ -40,3 +40,4 @@ Adresa: https://dmdpi.github.io/aplicatie-scanare-ingrediente-produse/ce-contine
 
 - `citire.js` – citirea pozelor, comună celor două variante
 - `aditivi.js` – numele exact al fiecărui cod E și doza zilnică acceptabilă
+- `euri.js` – toate codurile E: lista oficială UE (Regulamentul 1333/2008) și cele retrase sau folosite în alte țări. Se reface cu `python3 unelte/euri.py AAAALLZZ`, unde data e cea a ultimei variante consolidate; codurile din afara listei se scriu în `unelte/euri_in_plus.txt`
