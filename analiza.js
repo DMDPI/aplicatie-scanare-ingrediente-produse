@@ -34,6 +34,14 @@ function distanta(a,b){
   for(let i=1;i<=a.length;i++){let d=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(t+1,r[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}
   return r[b.length];
 }
+/* "Cynarae folium", și citit cu o literă greșită sau lipsă ("Cynarae foliu") */
+const PARTI_LATIN="folium folia radix fructus flos flores herba semen aetheroleum cortex rhizoma pericarpium stipites strobulus".split(" ");
+function numeLatin(seg){
+  const w=seg.split(" "),u=w.pop();
+  if(w.length<1||w.length>3) return PARTI_LATIN.includes(u)&&w.length>0;
+  if(w.length===1&&/(ae|i)$/.test(w[0])&&distanta(u,"flos")<=1) return true;
+  return PARTI_LATIN.some(p=>u===p||(p.length>=5&&/(ae|i|is|um|us|e)$/.test(w[w.length-1])&&distanta(u,p)<=(p.length>=8?2:1)));
+}
 /* nume citit cu mici greșeli; dacă se potrivesc la fel de bine două substanțe diferite, nu ghicim */
 function aproape(seg,index){
   const w=seg.split(" ");let best=null,dmin=9,dublu=false;
@@ -251,7 +259,7 @@ function analizeaza(text,profil,tip,nutritie){
   for(let seg of main.split(/[,;:()\[\]{}•·|*]|\.(?=\s|$)| si (?=e\d)/)){
     seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/([a-z]{3})\.(?=[a-z]{2})/g,"$1 ").replace(/\s+/g," ").trim();
     if(seg.replace(/[^a-z]/g,"").length<2 && !/e\d{3}/.test(seg)) continue;
-    if(/\bfara\b/.test(seg)||(tip==="aliment"&&!DIC.has(seg)&&/ (folium|radix|fructus|flos|herba|semen|aetheroleum|cortex|rhizoma|pericarpium)$/.test(seg))) continue; // denumirea latină a plantei deja numite
+    if(/\bfara\b/.test(seg)||(tip==="aliment"&&!DIC.has(seg)&&numeLatin(seg))) continue; // denumirea latină a plantei deja numite
     // "(non-hydrogenated)" descrie grăsimea dinainte, nu e ingredient
     if(strain&&/^((non|un|nicht|ne|nie)[ -]?(hydrog|hidrog|gehart|uwodorn|utwardz)[a-z]*|hidrojene edilmemis)$/.test(seg)) continue;
     if(strain&&!/\be\d{3}/.test(seg)){
