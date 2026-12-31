@@ -222,6 +222,13 @@ function analizeaza(text,profil,tip,nutritie){
   t=t.split(/produs nestandardizat|procentul de|tara de orig|dupa deschidere|expira la/)[0];
   t=t.split(/declaratie nutritionala|valori nutritionale|informatii nutritionale|a se pastra|a se consuma|produs de|fabricat de|importator|distribuit de|condit\w* de (?:depozit|pastr)|a se depozita|a se tine|pastrati |depozitati |temperatura de/)[0];
   t=t.split(/(?:& |a )?se \w{4,8} de preferint|(?:a )?se (?:con[s5]um|pastr|astra)|(?:\ba[s5]t )?consum\w* de preferint/)[0];
+  // după listă vin capitole ca "Mod de preparare:", "Atenționări:": nu mai sunt ingrediente
+  if(start>=0&&!strain){
+    const g=t.slice(10).search(/\bmod(?:ul)? de (?:prepar|util|folos|admin|intreb|consum|pastr)|\b(?:instructiuni|sfaturi|recomandari|indicatii)(?: de| pentru)? (?:prepar|util|folos|admin|consum)|\b(?:preparare|utilizare|administrare|conservare|pastrare|depozitare|atentionari|avertismente?|avertizari|precautii|contraindicatii|recomandari|indicatii|informatii)\s*:/);
+    if(g>=0) t=t.slice(0,g+10);
+  }
+  // "peste un plic", "peste 18 ani", "se toarnă peste": prepoziția, nu peștele
+  t=t.replace(/\bpeste (?=(?:un|o|doi|doua|trei|\d+ ?(?:ml|l|ani|luni|zile|ore|minute|grade|°)|noapte|cele|cei|acest\w*|limita|doza|tot|toat[ae])(?![a-z]))|\b(toarna|presara|adauga|pune)( \w+)? peste\b/g," ");
   // nume de aditivi care au virgule în ele
   t=t.replace(/(?:1 ?, ?2-? ?propandiol|propan-? ?1 ?, ?2-? ?diol(?:ului)?)/g,"propilenglicol").replace("alginat de propilenglicol","alginat de propilen glicol").replace(/esteri(?:i)? ai propilenglicol cu acizii? grasi/,"esteri de propilen glicol").replace(/saruri(?: de)? sodiu, potasiu si calciu ale acizilor grasi/g,"e470a").replace(/(ceara de albine),? alba si galbena/g,"$1");
   // "vitamine (B3, B5, D)" → numele fiecărei vitamine
@@ -242,7 +249,7 @@ function analizeaza(text,profil,tip,nutritie){
     if(!are.some(x=>x.includes(nou.toLowerCase()))) g.afisat+=", "+nou;
   };
   for(let seg of main.split(/[,;:()\[\]{}•·|*]|\.(?=\s|$)| si (?=e\d)/)){
-    seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/\s+/g," ").trim();
+    seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/([a-z]{3})\.(?=[a-z]{2})/g,"$1 ").replace(/\s+/g," ").trim();
     if(seg.replace(/[^a-z]/g,"").length<2 && !/e\d{3}/.test(seg)) continue;
     if(/\bfara\b/.test(seg)||(tip==="aliment"&&!DIC.has(seg)&&/ (folium|radix|fructus|flos|herba|semen|aetheroleum|cortex|rhizoma|pericarpium)$/.test(seg))) continue; // denumirea latină a plantei deja numite
     // "(non-hydrogenated)" descrie grăsimea dinainte, nu e ingredient

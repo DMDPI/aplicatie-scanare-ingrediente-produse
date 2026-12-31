@@ -123,7 +123,7 @@ const ECRANE={
     // "autorizat în UE" se spune mai jos, din lista oficială
     if(o.dovezi&&!/^Aditiv (permis|autorizat) în UE/.test(o.dovezi)) p.append(el("p",null,o.dovezi));
     if(cod&&DOZA[cod]) banda("Doza zilnică","Cel mult "+DOZA[cod]+" mg pe kg corp pe zi, adică "+String(Math.round(DOZA[cod].replace(",",".")*600)/10).replace(".",",")+" mg pentru un om de 60 kg.");
-    const t=o.tags||[],restr=[t.includes("q")&&"Interzis persoanelor cu fenilcetonurie.",t.includes("p")&&"De evitat în sarcină.",t.includes("c")&&"Eticheta trebuie să avertizeze că poate afecta atenția copiilor.",
+    const t=o.tags||[],restr=[t.includes("q")&&"Interzis persoanelor cu fenilcetonurie.",t.includes("p")&&"De evitat în sarcină.",t.includes("c")&&(/\bE(102|104|110|122|124|129)\b/.test(o.cod)?"Eticheta trebuie să avertizeze că poate afecta atenția copiilor.":"Nu este recomandat copiilor."),
       t.includes("sulfiti")&&"De evitat de cei cu astm sau sensibili la sulfiți.",t.includes("f")&&"Cei cu boli de rinichi trebuie să limiteze fosfații.",t.includes("m")&&"Dacă iei medicamente, întreabă medicul sau farmacistul.",
       ...t.filter(a=>ALERGENI[a]&&a!=="sulfiti").map(a=>"Alergen: "+ALERGENI[a].toLowerCase()+".")].filter(Boolean);
     if(restr.length) banda("Restricții",...restr);
@@ -164,7 +164,7 @@ const ECRANE={
       c.onchange=()=>{profil=c.checked?[...profil,k]:profil.filter(x=>x!==k);store("profil",profil);if(produs&&produs.text&&!produs.vechi) judeca()};
       d.append(el("label",null,c,v));
     }
-    p.append(d,el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Versiunea 34"));
+    p.append(d,el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Versiunea 35"));
     return "Informații";
   }
 };
