@@ -1,11 +1,11 @@
 /* Numele produsului, din textul de pe ambalaj: denumirea stă de obicei chiar înainte de "Ingrediente:". */
-const FEL=/^(bautur|suc |nectar|apa (minerala|plata)|biscui|covrig|grisin|napolitan|ciocolat|cacao|pudra|cafea|ceai|infuzie|cereale|musli|granola|fulgi|faina|malai|gris|orez|paste|taitei|spaghet|paine|toast|cozonac|chec|prajitur|tort|croissant|briose|inghetat|iaurt|kefir|lapte|branz|cascaval|telemea|unt|smantana|frisca|ulei|margarin|maionez|mustar|ketchup|sos |supa|ciorba|bors|conserv|pate|salam|carnat|sunca|parizer|crenvurst|cremvurst|pastrama|carne|piept|file|peste|ton |sardin|macrou|gem|dulceat|miere|zahar|sare|otet|gelatin|praf |drojdie|budinc|desert|bomboane|jeleu|guma|dropsuri|chipsuri|snack|pufulet|sticksuri|nuci|migdale|caju|fistic( |$)|rondele|turte|rulad|batoane|expandate|alune|arahide|mix|amestec|seminte|fructe|legume|mazare|fasole|linte|naut|porumb|popcorn|rosii|bulion|pasta de|masline|murat|castravet|halva|rahat|baton|crema|glazura|sirop|ovaz|terci|inlocuitor|indulcitor|condiment|sampon|gel |sapun|lotiune|deodorant|antiperspirant|balsam|detergent|dezinfectant|solutie|inalbitor|spray|unguent|supliment|produs|preparat|keks|kakao|cake|biscotti|cookies|mjesavin|mesavin|caj )/;
+const FEL=/^(bautur|suc |nectar|apa (minerala|plata)|biscui|covrig|grisin|napolitan|ciocolat|figurin|cacao|pudra|cafea|ceai|infuzie|cereale|musli|granola|fulgi|faina|malai|gris|orez|paste|taitei|spaghet|paine|toast|cozonac|chec|prajitur|tort|croissant|briose|inghetat|iaurt|kefir|lapte|branz|cascaval|telemea|unt|smantana|frisca|ulei|margarin|maionez|mustar|ketchup|sos |supa|ciorba|bors|conserv|pate|salam|carnat|sunca|parizer|crenvurst|cremvurst|pastrama|carne|piept|file|peste|ton |sardin|macrou|gem|dulceat|miere|zahar|sare|otet|gelatin|praf |drojdie|budinc|desert|bomboane|jeleu|guma|dropsuri|chipsuri|snack|pufulet|sticksuri|nuci|migdale|caju|fistic( |$)|rondele|turte|rulad|batoane|expandate|alune|arahide|mix|amestec|seminte|fructe|legume|mazare|fasole|linte|naut|porumb|popcorn|rosii|bulion|pasta de|masline|murat|castravet|halva|rahat|baton|crema|glazura|sirop|ovaz|terci|inlocuitor|indulcitor|condiment|sampon|gel |sapun|lotiune|deodorant|antiperspirant|balsam|detergent|dezinfectant|solutie|inalbitor|spray|unguent|supliment|produs|preparat|keks|kakao|cake|biscotti|cookies|mjesavin|mesavin|caj )/;
 const NUNUME=/\b(timp\w*|cuptor\w*|preparare\w*|ingredient\w*|sastojci|sestavine|contine|valoare|valori|declarat\w*|informat\w*|nutrition\w*|energ\w*|kcal|kj|proteine|glucide|grasimi|sare[: ]|se (toarna|adauga|amesteca|pastreaza|fierbe|lasa|pot|poate)|a se|inainte|dupa|trebuie|pentru a|pastra\w*|depozit\w*|fabrica\w*|produs (in|de|pentru|si)|produsul|producator|distribui\w*|importa\w*|consum\w*|expir\w*|lot|tel|srl|str|cod|www|peel|reseal|lift|flap|strip|recoman\w*|portii|portie|adult\w*|regulament\w*|pachet\w*|sfat\w*|sugesti\w*|ambalat\w*|prodotto|made|hranjive|hranilna|vrednost|kontroliran\w*|cuvati|atmosfer\w*)\b/;
 const ANTET_RO=/[il1|]?ngredi?ente?\s*[:;.]/;
 const PREFIX=/^\W?(?:\p{Lu}?(?:RO|HR|SI|SLO|SR|RS|HU|MD|EN|ENG|IT|BG))(?=\W|\p{Lu}\p{Ll}|\p{Lu}{4})[\s:)\]\-]*/u;
 /* literele pe care cititorul le încurcă și cuvintele scrise fără diacritice */
 function numeCurat(s){
-  s=s.replace(/^[\s·•*\-–.,:;]+|[\s·•*\-–.,:;]+$/g,"").replace(/[äãáå]/g,"ă").replace(/[ÄÃÁÅ]/g,"Ă").replace(/\s+/g," ").trim();
+  s=s.replace(/^[\s·•*\-–.,:;]+|[\s·•*\-–.,:;]+$/g,"").replace(/[äãáåà]/g,"ă").replace(/[ÄÃÁÅÀ]/g,"Ă").replace(/\s+/g," ").trim();
   if(s===s.toUpperCase()) s=s.toLowerCase();
   s=s.replace(/\p{L}+/gu,w=>{const d=DIA[norm(w)];return d?(w[0]===w[0].toUpperCase()?d[0].toUpperCase()+d.slice(1):d):w});
   return s.charAt(0).toUpperCase()+s.slice(1);
@@ -51,6 +51,8 @@ function numeDinPoza(R){
     // denumirea continuă pe rândurile următoare: "Rondele din orez / expandat cu glazură / cu aromă de…"
     let u=p,tot=p.text;
     for(let i=0;i<3&&p.text.length>9;i++){const q=P.find(q=>q!==u&&q.y>u.y+u.h*.4&&q.y-u.y<Math.max(u.h,q.h)*1.6&&Math.abs(q.x-u.x)<u.h*4&&/^[a-zăâîșț][^:\d]{3,40}$/.test(q.text));if(!q) break;tot+=" "+q.text;u=q}
+    // "…și strat interior din / LAPTE (55%)": rândul se termină cu o prepoziție, deci denumirea continuă
+    if(/ (cu|de|din|si|la)$/.test(norm(tot).trim())){const q=P.find(q=>q!==u&&q.y>u.y+u.h*.4&&q.y-u.y<Math.max(u.h,q.h)*1.6&&Math.abs(q.x-u.x)<Math.max(u.w,q.w)*.5);if(q) tot+=" "+prop(q.text)[0].split("(")[0].trim()}
     if(tot!==p.text) pune(tot,1,true);
     if(jos&&p.text.length<20) pune(p.text+" "+jos.text,.5,true);
   }

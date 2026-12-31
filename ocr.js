@@ -103,8 +103,19 @@ async function citestePanza(m,c){
   const de=text.length-text.trimStart().length;text=text.trim();
   return {text,poz:poz.slice(de,de+text.length),suma,nr};
 }
+/* literele foarte înguste se lipesc între ele la citire: rândul nesigur se mai citește o dată, lățit, și rămâne varianta mai sigură */
 async function citesteCutie(m,img,b){
-  let text="",poz=[],suma=0,nr=0;const tot=taie(img,b);
+  const tot=taie(img,b),r=await citesteRand(m,tot);
+  if(r.text.length<4||r.conf>.96||tot.width/r.text.length>17||tot.width>3400) return r;
+  const lat=panza(Math.round(tot.width*1.4),tot.height),g=lat.getContext("2d",{willReadFrequently:true});
+  g.imageSmoothingQuality="high";g.drawImage(tot,0,0,lat.width,lat.height);
+  const l=await citesteRand(m,lat);
+  // o cifră pierdută ("5g" citit "Sg") strică tabelul, deci atunci rămâne prima citire
+  const cifre=s=>s.replace(/\D/g,"").length;
+  return l.conf>r.conf&&l.text.length>=r.text.length*.8&&cifre(l.text)>=cifre(r.text)?l:r;
+}
+async function citesteRand(m,tot){
+  let text="",poz=[],suma=0,nr=0;
   for(const c of bucatele(tot)){
     const r=await citestePanza(m,c);suma+=r.suma;nr+=r.nr;if(!r.text) continue;
     const p=r.poz.map(x=>(x+c.de)/tot.width);
@@ -137,7 +148,7 @@ async function citestePoza(poza,progres){
     const b=cutii[i],r=await citesteCutie(m,img,b);
     if(r.text&&r.conf>.5) texte.push({...b,...r});
   }
-  texte.forEach(t=>t.text=t.text.replace(/[åã]/g,"ă").replace(/[ÅÃ]/g,"Ă"));
+  texte.forEach(t=>t.text=t.text.replace(/[åã]/g,"ă").replace(/[ÅÃ]/g,"Ă").replace(/(^|[\s,:(])S ?g(?=[\s;,.)]|$)/g,(m,a)=>a+"5g"));
   return {img,intoarsa,texte:desparteColoane(texte)};
 }
 /* Pe borcane, lista și tabelul stau lipite una de alta și se citesc ca un singur rând. Când "Valori nutriționale"
