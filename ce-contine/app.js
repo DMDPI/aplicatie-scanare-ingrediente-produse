@@ -89,8 +89,10 @@ const ECRANE={
     if(primul&&primul.at!==produs.at){const a=primul,b=produs;p.append(buton("but",()=>mergi("compara",[a,b]),"Compară cu „"+a.nume+"”"))}
     if(r.alergeni.length) p.append(el("p","cutie g","Alergeni: "+r.alergeni.join(", ")));
     if(r.urme.length) p.append(el("p","cutie g","Poate conține urme de: "+r.urme.join(", ")));
-    if(!e.length&&!alte.length) p.append(el("p","cutie b",produs.doarTabel?"În poză se vede tabelul, dar nu și ingredientele. Adaugă o poză cu lista.":"Nu am recunoscut niciun ingredient. Fă o poză mai de aproape."));
-    else{
+    if(!e.length&&!alte.length){
+      p.append(el("p","cutie b",produs.doarTabel?"În poză se vede tabelul, dar nu și ingredientele. Adaugă o poză cu lista.":"Nu am recunoscut niciun ingredient. Fă o poză mai de aproape."));
+      const por=cardPortie(produs);if(por) p.append(el("h2",null,"Cât iei dintr-o porție"),por);
+    }else{
       p.append(el("h2",null,"Aditivi, E-uri, ingrediente scanate"));
       if(e.length) p.append(...e.map(randE));else p.append(el("p",null,"Niciun aditiv E găsit."));
       if(alte.length) p.append(el("h2",null,"Alte ingrediente"),...alte.map(randAlt));
@@ -190,7 +192,7 @@ const ECRANE={
     p.append(el("h2",null,"Ce înseamnă culorile"),
       ...[["2","Roșu","de evitat"],["1","Galben","cu moderație"],["0","Verde","fără risc cunoscut la cantități obișnuite"],["g","Gri","nerecunoscut, nu l-am judecat"]].map(([c,a,b])=>el("div","e",el("span","c f"+c,a),el("span","n",b))),
       buton("but slab",()=>mergi("familie"),"Familia mea: alergii și boli"));
-    p.append(el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Ingrediente cosmetice: glosarul UE (Decizia 2025/1175) și Regulamentul 1223/2009, varianta din "+COS_DATA+". Versiunea 38"));
+    p.append(el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Ingrediente cosmetice: glosarul UE (Decizia 2025/1175) și Regulamentul 1223/2009, varianta din "+COS_DATA+". Versiunea 39"));
     return "Informații";
   }
 };
