@@ -1,0 +1,33 @@
+{
+  "name": "echipa-agenti",
+  "productName": "Echipa de Agenti",
+  "version": "0.1.0",
+  "description": "Aplicatie desktop cu agenti AI care lucreaza in paralel, cu mai multi furnizori de modele.",
+  "author": "DMD",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "ro.dmd.echipaagenti",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "EchipaDeAgenti-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

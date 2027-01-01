@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Echipa de Agenți</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside>
+    <h2>1. Furnizori</h2>
+    <select id="provider"></select>
+    <input id="apiKey" type="password" placeholder="Cheie API" autocomplete="off">
+    <input id="baseUrl" placeholder="Adresă (lasă gol pentru implicit)">
+    <button id="saveProvider">Salvează și încarcă modelele</button>
+    <p id="providerMsg" class="muted"></p>
+
+    <h2>2. Echipa</h2>
+    <label>Coordonator</label>
+    <div id="coordinator" class="agent"></div>
+    <label><input id="review" type="checkbox"> Verificare de către alt agent</label>
+    <div id="reviewer" class="agent"></div>
+    <label>Agenți care creează</label>
+    <div id="team"></div>
+    <button id="addAgent">+ Adaugă agent</button>
+    <label>Agenți în paralel <input id="parallel" type="number" min="1" max="8"></label>
+
+    <h2>3. Folder de lucru</h2>
+    <button id="pickFolder">Alege folderul</button>
+    <p id="workspace" class="muted"></p>
+  </aside>
+  <main>
+    <textarea id="task" rows="5" placeholder="Descrie sarcina..."></textarea>
+    <div class="row">
+      <button id="start" class="primary">Pornește echipa</button>
+      <button id="stop" disabled>Oprește</button>
+      <span id="status" class="muted"></span>
+    </div>
+    <div id="approvals"></div>
+    <div id="tasks"></div>
+    <section id="finalBox" hidden><h2>Rezultat final</h2><pre id="final"></pre></section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
