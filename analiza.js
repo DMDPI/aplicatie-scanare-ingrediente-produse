@@ -25,7 +25,63 @@ function ghiceste(text){
   const t=norm(text);
   if(/agenti de suprafata|tensioactiv|surfactan|detergent|dezinfect|biocid|inalbitor|hipoclorit|hypochlorite|balsam de rufe/.test(t)) return "detergent";
   if(/\baqua\b|\bparfum\b|glycerin|cetearyl|\binci\b|sodium laur|\bci \d{5}/.test(t)) return "cosmetic";
+  // "aqua" poate lipsi din poză: o listă plină de nume INCI, care nu sunt și alimente, e de la un cosmetic
+  if(typeof INCI!=="undefined"){
+    const s=t.replace(/^[^]*?(ingrediente?|ingredients)\s*:/,"").split(/[,;•·]/).map(x=>x.replace(/\([^)]*\)?/g," ").trim()).filter(x=>x.length>3);
+    const n=s.filter(x=>x.length<90&&inci().has(cheieInci(x))&&!DIC.has(canon(x.replace(/[^a-z0-9]+/g," ")))&&!SETURI.aliment.index.some(y=>y[0]===canon(x))).length;
+    if(n>=3&&n>=s.length*.4) return "cosmetic";
+  }
   return "aliment";
+}
+/* Cosmetice și detergenți: bucata se împarte în cele mai lungi nume cunoscute, din baza de date sau din glosarul UE.
+   Întoarce [nume găsite, cuvintele rămase]. */
+const DUPA_CHEIE={};
+/* un nume oficial mai lung ("Aluminum Zirconium Tetrachlorohydrex GLY") păstrează avertizarea celui explicat de mână pe care îl conține */
+function mostenit(n,tip){
+  const o=detaliiInci(n),c=" "+canon(n.replace(/[^a-z0-9]+/g," "))+" ";
+  const h=SETURI[tip].index.find(([k,x])=>x.risc>o.risc&&k.includes(" ")&&k.length>11&&c.includes(" "+k+" "));
+  return h?h[1]:o;
+}
+function numeInci(seg,tip){
+  const mana=DUPA_CHEIE[tip]??=new Map([...SETURI[tip].index].reverse().map(([,o,n])=>[cheieInci(norm(n)),[o,n]]));
+  const w=seg.split(" ").filter(Boolean),g=[];
+  for(let k=Math.min(12,w.length);k;k--) for(let i=0;i+k<=w.length;i++){
+    if(w.slice(i,i+k).includes("·")) continue;
+    const s=cheieInci(w.slice(i,i+k).join("")),h=mana.get(s),n=!h&&s.length>3&&inci().get(s);
+    if(!h&&!n) continue;
+    const of=n||inci().get(s);   // numele oficial, scris ca pe etichetă
+    g.push({i,o:h?h[0]:mostenit(n,tip),n:of?scrieInci(of):h[1],inci:!!of});
+    w.splice(i,k,...Array(k).fill("·"));
+  }
+  return [g.sort((a,b)=>a.i-b.i),w.filter(x=>x!=="·").join(" ")];
+}
+/* nume INCI citit cu o literă-două greșite; dacă se potrivesc două la fel de bine, nu ghicim */
+function aproapeInci(seg){
+  const s=cheieInci(seg);if(s.length<8) return null;
+  const max=s.length>=15?2:1;let dmin=max+1,best=null,dublu=false;
+  for(const [c,n] of inci()){
+    if(Math.abs(c.length-s.length)>max||(c[0]!==s[0]&&c[c.length-1]!==s[s.length-1])) continue;
+    const d=distanta(s,c);
+    if(d<dmin){dmin=d;best=n;dublu=false}else if(best&&d===dmin) dublu=true;
+  }
+  return best&&!dublu?best:null;
+}
+/* ce trebuie să știe un om cu alergiile și bolile lui; r = rezultatul analizei, și unul vechi din istoric */
+function avertizari(r,profil){
+  const are=(l,k)=>l.includes(ALERGENI[k]),tags=new Set(r.ing.flatMap(i=>i.tags||[])),mesaje=[];let interzis=false;
+  for(const p of profil){
+    if(ALERGENI[p]){
+      const n=ALERGENI[p].toLowerCase();
+      if(are(r.alergeni,p)){
+        if(r.tip==="aliment"){mesaje.push("NU consuma: conține "+n+".");interzis=true}
+        else mesaje.push("Atenție: are ingrediente din "+n+".");
+      }else if(are(r.urme,p)) mesaje.push("Atenție: poate conține urme de "+n+".");
+    }else if(CONDITII[p]){
+      const [nume,need,msg]=CONDITII[p];
+      if(need.split(" ").some(x=>tags.has(x))) mesaje.push(nume+": "+msg+".");
+    }
+  }
+  return {mesaje,interzis};
 }
 
 /* distanța dintre două cuvinte: câte litere trebuie schimbate */
@@ -248,20 +304,24 @@ function analizeaza(text,profil,tip,nutritie){
   t=t.replace(/vitamin[ae]\w*\s*\(([^)]*)\)?/g,(m,l)=>l.split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>/^[a-z]\d{0,2}$/.test(x)?"vitamina "+x:x).join(", "));
   t=t.split(/certif\w*c|produs in romania|locul de proven|pentru detalii|vizitati|\bra\.org/)[0];
   t=t.replace(/\*?\s*origine\s*:?\s*din[^.]*(\.|$)/g," ");
+  // "Butyrospermum Parkii (Shea) Butter": numele comun din mijloc desparte numele oficial
+  if(tip==="cosmetic") t=t.replace(/\(([a-z .'-]{3,30})\)\s*(?=(?:seed|kernel|fruit|nut|leaf|flower|root|bark|peel|herb|germ|bran|butter|oil|extract|water|juice|powder|wax|protein|gum|starch)\b)/g," ");
   const parts=t.split(/poate contine|produs intr-o (?:unitate|fabrica)/);
-  const main=parts[0].replace(/\be\s?150[1l]\b/g,"e150d").replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,"$1").replace(/\//g,strain?",":" ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
+  const main=parts[0].replace(/\be\s?150[1l]\b/g,"e150d").replace(/[<>]?\s*\d+\s*(-\s*\d+\s*)?%( sau mai mult)?/g,",").replace(/\b(peg|ppg|ceteareth|steareth|laureth|polyquaternium)-\d+/g,tip==="cosmetic"?"$&":"$1").replace(/\//g,strain?",":" ").replace(/\be[\s-]?(\d{3,4})\s?([a-f])?(?![a-z0-9])/g,"e$1$2").replace(/(\d),(\d)/g,"$1.$2");
   const urme=parts.slice(1).join(" ")+" "+urmeDupa;
 
   const found=new Map(),necunoscute=[],dinNume=new Set();
   let pos=0;
-  const add=(o,label)=>{
+  const add=(o,label,exact)=>{
     const g=found.get(o);
-    if(!g) return found.set(o,{...o,afisat:frumos(label),pos:pos});
+    if(!g) return found.set(o,{...o,afisat:exact?label:frumos(label),pos:pos});
     // fiecare nume din listă rămâne vizibil, chiar dacă explicația e comună ("sare" nu se repetă după "sare iodată")
     const nou=frumos(label),are=g.afisat.toLowerCase().split(", ");
     if(!are.some(x=>x.includes(nou.toLowerCase()))) g.afisat+=", "+nou;
   };
-  for(let seg of main.split(/[,;:()\[\]{}•·|*]|\.(?=\s|$)| si (?=e\d)/)){
+  const bucati=main.split(/[,;:()\[\]{}•·|*]|\.(?=\s|$)| si (?=e\d)/);let nr=0,coada;
+  for(let seg of bucati){
+    coada=false;nr++;
     seg=seg.replace(/\d+(\.\d+)?\s*%/g," ").replace(/[^a-z0-9 .-]/g," ").replace(/([a-z]{3})\.(?=[a-z]{2})/g,"$1 ").replace(/\s+/g," ").trim();
     if(seg.replace(/[^a-z]/g,"").length<2 && !/e\d{3}/.test(seg)) continue;
     if(/\bfara\b/.test(seg)||(tip==="aliment"&&!DIC.has(seg)&&numeLatin(seg))) continue; // denumirea latină a plantei deja numite
@@ -272,6 +332,15 @@ function analizeaza(text,profil,tip,nutritie){
       g.forEach(([o,n])=>o&&add(o,n));
       if(!g.length){necunoscute.push(seg);alergeniStraini(seg).forEach(x=>dinNume.add(x))}
       pos++;continue;
+    }
+    if(tip!=="aliment"&&typeof INCI!=="undefined"){
+      const [g,rest]=numeInci(seg,tip);
+      g.forEach(x=>add(x.o,x.n,x.inci));
+      if(g.length){
+        const l=rest.replace(/\b(si|and|et|und|de|din|cu|the|of|may|contain|contains|contine|nano|bio|organic|ingredients?|ingrediente?)\b/g," ").replace(/[^a-z]/g,"");
+        // după ultimul ingredient urmează numele producătorului sau alt text
+        if(l.length>3){seg=rest;coada=bucati.slice(nr).every(x=>x.replace(/[^a-z]/g,"").length<3)}else{pos++;continue}
+      }
     }
     // "frunze de senna", "fructe de fenicul": contează planta
     if(tip==="aliment"&&!INDEX.some(x=>x[0]===canon(seg))) seg=seg.replace(/^(frunze|radacin[ai]|rizomi?|flori|fructe|scoarta|planta|partea aeriana|parti(?:le)? aeriene)( uscate?)? de (?!padure|mare\b)/,"");
@@ -291,13 +360,14 @@ function analizeaza(text,profil,tip,nutritie){
     }
     if(!hit&&tip==="aliment"){const d=DIC.get(canon(seg.replace(/[^a-z0-9]+/g," ")));if(d&&d[0]){add(d[0],d[1]);hit=true}}
     if(!hit){const a=aproape(canon(seg),INDEX);if(a){add(a[1],a[0]);hit=true}}
+    if(!hit&&tip!=="aliment"&&typeof INCI!=="undefined"){const n=aproapeInci(seg);if(n){add(mostenit(n,tip),scrieInci(n),true);hit=true}}
     // o paranteză lipită de cuvânt se citește ca literă: "(palmier, shea)" → "sheal"
     if(tip==="aliment") rest=rest.replace(/[a-z]{4,}[lij1](?= )/g,w=>{const g=INDEX.find(x=>x[0]===w.slice(0,-1));if(!g) return w;add(g[1],g[2]);hit=true;return " "});
     // "emuigator": numele categoriei, citit cu o literă greșită
     rest=rest.replace(/[a-z]{8,}/g,w=>CATEGORII.some(c=>distanta(w,c)<=1)?" ":w);
     // categorii ("conservant", "colorant") fără nume nu sunt ingrediente
     const left=rest.replace(/\b(substant\w*|deshidratat\w*|maruntit\w*|uscat\w*|macinat\w*|tocat\w*|propri[eu]|consumului|uman|folium|radix|fructus|herba|semen|flos|aetheroleum|mineral[ae]|vitamin[ae]|nehidrogenat\w*|(?:ne)?omogenizat\w*|(?:ne)?pasteurizat\w*|(?:ne)?standardizat\w*|sterilizat\w*|uht|la|temperatura|blanda|inalta|joasa|scazuta|ridicata|vaca|bio|ecologic\w*|extravirgin|conservanti?|coloranti?|antioxidanti?|emulgatori?|stabilizatori?|acidifianti?|emulsifianti?|umezire|macinata|prajita|decofeinizata|corectori?|regulatori?|de|aciditate|agenti?|afanare|ingrosare|ingrosatori?|gelifianti?|potentiatori?|gust|indulcitori?|umectanti?|antiaglomeranti?|glazurare|din|si|cu|in|proportie|variabila|minim|maxim|contine|sursa|fenilalanina)\b/g," ").replace(/[^a-z0-9]/g,"");
-    if(!hit && left.length>2 && !/^agent/.test(seg)) necunoscute.push(seg);
+    if(!hit && !coada && left.length>2 && !/^agent/.test(seg)) necunoscute.push(seg);
     pos++;
   }
   // diacriticele numelor vin din rândul bazei de date
@@ -320,17 +390,7 @@ function analizeaza(text,profil,tip,nutritie){
   const mult=tabel.filter(x=>x.nivel===2);
   nota=Math.max(0,nota);
 
-  const tags=new Set(ing.flatMap(i=>i.tags)),pentruTine=[];
-  let interzis=false;
-  for(const p of profil){
-    if(ALERGENI[p]){
-      if(alergeni.has(p)){pentruTine.push("NU consuma: conține "+ALERGENI[p].toLowerCase()+".");interzis=true}
-      else if(posibile.has(p)) pentruTine.push("Atenție: poate conține urme de "+ALERGENI[p].toLowerCase()+".");
-    }else if(CONDITII[p]){
-      const [nume,need,msg]=CONDITII[p];
-      if(need.split(" ").some(x=>tags.has(x))) pentruTine.push(nume+": "+msg+".");
-    }
-  }
+  const numeAl=s=>[...s].map(a=>ALERGENI[a]),{mesaje:pentruTine,interzis}=avertizari({tip,ing,alergeni:numeAl(alergeni),urme:numeAl(posibile)},profil);
 
   const total=ing.length+necunoscute.length;
   // fără niciun ingredient de evitat, verdictul nu trece de "cu moderație"

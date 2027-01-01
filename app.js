@@ -5,13 +5,9 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LABEL={sigur:"Sigur de consumat",atentie:"Cu moderație",periculos:"Mai bine evită",nestiut:"Nu pot decide"};
 const TAG={sigur:"Sigur",atentie:"Atenție",periculos:"Risc",nestiut:"?"};
 const R=["sigur","atentie","periculos"];
-let items=load("istoric",[]),profil=load("profil",[]);
+let items=load("istoric",[]),familie=citesteFamilia(),profil=profilScor(familie);
 
-for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object.entries(ALERGENI).map(([k,v])=>[k,"Alergie: "+v])]){
-  const l=el("label"),c=el("input");c.type="checkbox";c.checked=profil.includes(k);
-  c.onchange=()=>{profil=c.checked?[...profil,k]:profil.filter(x=>x!==k);store("profil",profil)};
-  l.append(c,el("span",null,v));$("checks").append(l);
-}
+$("familie").append(editorFamilie(f=>{familie=f;profil=profilScor(f);if(vizibil&&!$("result").hidden) show(vizibil)}));
 
 let lot=[],poza=null,zona={x:0,y:0,w:1,h:1},curent=null,adauga=false;
 const CHEI=["kj","gras","sat","gluc","zah","fibre","prot","sare"];
@@ -44,7 +40,7 @@ async function alege(input){
 }
 function pregatit(){
   const pastrat=adauga?$("text").value:"";
-  if(!adauga){punValori({});curent=null;if($("nume").value===numeAuto)$("nume").value="";numeAuto="";numeNota=0}
+  if(!adauga){punValori({});curent=null;cant=null;if($("nume").value===numeAuto)$("nume").value="";numeAuto="";numeNota=0}
   zona={x:0,y:0,w:1,h:1};deseneaza();$("crop").hidden=false;$("text").value=pastrat;$("result").hidden=true;
   $("crop").scrollIntoView({behavior:"smooth"});
   $("read").onclick(); // citește și analizează singură
@@ -100,7 +96,8 @@ async function cauta(cod){
   $("text").value=p.text;$("nume").value=p.nume;const tip=p.tip||"aliment";
   $("tip").value=tip;punValori(tip==="aliment"?p.valori:{});
   const r=rezultatCod(p,profil,tip,iauValori());
-  const it={at:Date.now(),nume:p.nume||"Produs "+cod,r,cod};
+  cant=p.cant;
+  const it={at:Date.now(),nume:p.nume||"Produs "+cod,r,cod,v:iauValori(),cant};
   curent=it;show(it);items=[it,...items].slice(0,100);store("istoric",items);drawHistory();
   $("status").textContent="Date din "+(tip==="cosmetic"?"Open Beauty Facts":"Open Food Facts")+", completate de voluntari: compară cu ambalajul.";
   $("result").scrollIntoView({behavior:"smooth"});
@@ -150,11 +147,11 @@ $("read").onclick=async()=>{
       c.getContext("2d").drawImage(poza,Math.round(poza.width*zona.x),Math.round(poza.height*zona.y),c.width,c.height,0,0,c.width,c.height);
       poze=[c];
     }
-    const {text,v,den,col}=await citesteProdus(poze,{adauga,text:$("text").value,v:iauValori(),den:numeAuto?{nume:numeAuto,nota:numeNota}:null,tip:$("tip").value},
+    const {text,v,den,col,cant:g}=await citesteProdus(poze,{adauga,cant,text:$("text").value,v:iauValori(),den:numeAuto?{nume:numeAuto,nota:numeNota}:null,tip:$("tip").value},
       e=>{if(eu!==sesiune) throw new Error("oprit");etapa=e;scrie()},
       n=>{if(eu===sesiune&&!taiata){poza=rotit(poza,n);if(lot.length) lot[0]=poza;deseneaza()}});
     if(eu!==sesiune) return;
-    adauga=false;
+    adauga=false;cant=g;
     $("text").value=text;
     punValori(v);
     if(den) puneNume(den.nume,den.nota);
@@ -164,7 +161,7 @@ $("read").onclick=async()=>{
     }else if(["kj","gras","sat","gluc","zah","prot","sare"].some(k=>v[k]!=null)){
       const r=analizeaza("-",profil,"aliment",iauValori());
       r.ing=[];r.necunoscute=[];r.nota=null;r.verdict="nestiut";r.explicatie="În poză se vede tabelul, dar nu și ingredientele. Apasă „Mai fă o poză la același produs” și fotografiază lista.";
-      curent={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r};
+      curent={at:Date.now(),nume:$("nume").value.trim()||"Produs "+(items.length+1),r,v:iauValori(),cant};
       show(curent);items=[curent,...items].slice(0,100);store("istoric",items);drawHistory();
       $("status").textContent="Gata în "+Math.round((Date.now()-t0)/1000)+" s. Am citit doar tabelul nutrițional.";
     }else $("status").textContent="N-am putut citi. Apropie telefonul până eticheta umple ecranul și fă altă poză.";
@@ -194,7 +191,7 @@ async function numeDinCod(eu){
     }
   }catch(e){console.warn(e)} // fără internet rămâne numele citit de pe ambalaj
 }
-$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;poza=null;curent=null;punValori({})};
+$("clear").onclick=()=>{$("text").value=$("nume").value=$("status").textContent="";$("tip").value="";$("result").hidden=$("crop").hidden=true;$("comp").hidden=true;poza=null;curent=null;cant=null;primul=null;punValori({})};
 
 function cardNS(n){
   const d=el("div","ns");d.append(el("p","ns-titlu","Nutri-Score"));
@@ -212,7 +209,25 @@ function cardNS(n){
   if(n.faraFibre) note.push("fibrele nu sunt în tabel, deci s-au luat 0");
   d.append(el("p","mute",note.join(" · ")+"."));return d;
 }
+let cant=null,vizibil=null,primul=null;   // cantitatea din pachet, produsul de pe ecran, produsul pus deoparte pentru comparare
+function aratComparat(a,b){
+  const c=$("comp"),s=el("section","card");primul=null;c.hidden=false;
+  s.append(el("h2",null,"Comparație"),tabelComparat(a,b,familie));
+  const i=el("button",null,"Închide comparația");i.type="button";i.onclick=()=>c.hidden=true;s.append(i);
+  c.replaceChildren(s);c.scrollIntoView({behavior:"smooth"});
+}
+function alegeAlDoilea(it){
+  const c=$("comp"),s=el("section","card"),l=items.filter(x=>x!==it&&x.at!==it.at);c.hidden=false;
+  s.append(el("h2",null,"Compar „"+it.nume+"” cu:"));
+  const scan=el("button","primary","Fotografiază alt produs");scan.type="button";
+  scan.onclick=()=>{primul=it;c.hidden=true;adauga=false;porneste_camera(1)};s.append(scan);
+  if(l.length) s.append(el("p","mute","sau alege unul deja scanat:"));
+  for(const x of l.slice(0,30)){const b=el("button",null,x.nume+(x.r.nota!=null?" · "+x.r.nota+"/100":""));b.type="button";b.onclick=()=>aratComparat(it,x);s.append(b)}
+  const i=el("button",null,"Renunță");i.type="button";i.onclick=()=>c.hidden=true;s.append(i);
+  c.replaceChildren(s);c.scrollIntoView({behavior:"smooth"});
+}
 function show(it){
+  vizibil=it;
   const r=it.r,box=$("result");box.hidden=false;box.replaceChildren();
   const head=el("section","card verdict "+r.verdict);
   const tip=r.tip||"aliment";
@@ -225,10 +240,14 @@ function show(it){
     if(r.necunoscute.length||!r.ing.length||(r.ns&&!r.ns.litera)) head.append(el("p","mute","La ambalaje rotunde sau cu tabelul pe altă față, mai fă o poză: le pun cap la cap."),b);
     else head.append(b);
   }
-  head.append(el("p",null,r.explicatie||"Nu am recunoscut niciun ingredient. Verifică textul."));box.append(head);
+  head.append(el("p",null,r.explicatie||"Nu am recunoscut niciun ingredient. Verifică textul."));
+  const p1=primul&&primul.at!==it.at?primul:null,cb=el("button",p1?"primary":null,p1?"⚖ Compară cu „"+p1.nume+"”":"⚖ Compară cu alt produs");cb.type="button";
+  cb.onclick=()=>p1?aratComparat(p1,it):alegeAlDoilea(it);head.append(cb);box.append(head);
   if(tip==="detergent") box.append(el("p","card","La orice detergent: ține-l departe de copii, nu-l înghiți și nu amesteca produse între ele."));
   const note=(t,x,cls)=>{const s=el("section","card "+cls);s.append(el("h3",null,t),el("p",null,x));box.append(s)};
-  if(r.pentruTine.length) note("Pentru tine",r.pentruTine.join(" "),"verdict periculos");
+  const av=pentruFamilie(r,familie);
+  if(av.length){const s=el("section","card verdict "+(av.some(x=>x.interzis)?"periculos":"atentie"));s.append(el("h3",null,familie.length>1?"Pentru familie":"Pentru tine"),...av.map(x=>el("p",null,x.text)));box.append(s)}
+  const por=cardPortie(it);if(por){const s=el("section","card");s.append(el("h3",null,"Cât iei dintr-o porție"),por);box.append(s)}
   if(r.alergeni.length) note("Alergeni",r.alergeni.join(", "),"");
   if(r.urme.length) note("Poate conține urme de",r.urme.join(", "),"");
   if(r.tabel&&r.tabel.length) note("Valori nutriționale",r.tabel.map(x=>x.nume+": "+String(x.g).replace(".",",")+" g ("+["puțin","mediu","mult"][x.nivel]+")").join(" · "),"");
@@ -256,7 +275,7 @@ function drawHistory(){
 }
 $("go").onclick=()=>{
   const t=$("text").value.trim();if(!t){$("status").textContent="Fotografiază eticheta sau scrie ingredientele.";return}
-  const it={at:Date.now(),r:analizeaza(t,profil,$("tip").value,iauValori())};
+  const it={at:Date.now(),r:analizeaza(t,profil,$("tip").value,iauValori()),v:iauValori(),cant};
   it.nume=$("nume").value.trim()||numeDinIngrediente(it.r,t)||(curent?curent.nume:({cosmetic:"Cosmetic ",detergent:"Detergent "}[it.r.tip]||"Produs ")+(items.length+1));
   it.ghicit=!$("nume").value.trim();
   // "Zahăr" de pe ambalaj, dar "Zahăr pudră" în listă: rămâne numele mai exact

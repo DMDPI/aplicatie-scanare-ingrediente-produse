@@ -1,7 +1,7 @@
 /* Codul de bare: se citește pe telefon, apoi numărul (doar el) se caută în Open Food Facts (alimente)
    și, dacă nu e acolo, în Open Beauty Facts (cosmetice). */
 const BAZE=[["aliment","https://world.openfoodfacts.org/api/v2/product/"],["cosmetic","https://world.openbeautyfacts.org/api/v2/product/"]];
-const OFF_CAMPURI="product_name,product_name_ro,brands,ingredients_text_ro,ingredients_text,lang,nutriments,nutriscore_grade,categories_tags,allergens_tags,traces_tags";
+const OFF_CAMPURI="product_name,product_name_ro,brands,ingredients_text_ro,ingredients_text,lang,nutriments,nutriscore_grade,categories_tags,allergens_tags,traces_tags,quantity,serving_size";
 /* cifra de control EAN/UPC: o citire greșită a camerei nu trece de ea */
 function codValid(c){
   if(!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return false;
@@ -49,7 +49,7 @@ function dinOFF(p,tip="aliment"){
   const litera=/^[a-e]$/.test(p.nutriscore_grade||"")?p.nutriscore_grade.toUpperCase():null;
   const eticheta={gluten:"gluten",milk:"lapte",eggs:"ou",soybeans:"soia",peanuts:"arahide",nuts:"fructe cu coaja",fish:"peste",crustaceans:"crustacee",molluscs:"moluste","sesame-seeds":"susan",mustard:"mustar",celery:"telina","sulphur-dioxide-and-sulphites":"sulfiti",lupin:"lupin"};
   const lista=t=>(t||[]).map(x=>eticheta[x.replace(/^en:/,"")]).filter(Boolean);
-  return {tip,nume,text:ro||(p.ingredients_text?"Ingredients: "+p.ingredients_text.replace(/_/g,"").replace(/^\s*\p{L}+\s*:\s*/u,"").trim():""),altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags)};
+  return {tip,nume,text:ro||(p.ingredients_text?"Ingredients: "+p.ingredients_text.replace(/_/g,"").replace(/^\s*\p{L}+\s*:\s*/u,"").trim():""),altaLimba:!ro&&!!p.ingredients_text,valori:v,litera,alergeni:lista(p.allergens_tags),urme:lista(p.traces_tags),cant:cantitati("cantitate neta "+(p.quantity||"")+" ; portie "+(p.serving_size||""))};
 }
 /* produsele găsite rămân pe telefon, ca să meargă și fără internet */
 async function cautaProdus(cod){

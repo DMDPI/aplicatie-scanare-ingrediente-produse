@@ -23,11 +23,13 @@ function imbina(vechi,nou,tip){
 }
 /* stare: ce se știe deja despre produs, când se adaugă o poză; etapa(text) anunță progresul; intoarce(n) spune că prima poză era rotită */
 async function citesteProdus(poze,stare,etapa,intoarce){
+  let cant=stare.cant||null;
   let text=stare.adauga?stare.text:"",v=stare.adauga?stare.v:{},col=false,den=stare.adauga?stare.den:null;
   for(let i=0;i<poze.length;i++){
     const rez=await citestePoza(poze[i],e=>etapa((poze.length>1?"Poza "+(i+1)+" din "+poze.length+": ":"")+e));
     if(rez.intoarsa&&!i) intoarce(rez.intoarsa);
     const R=randuri(rez.texte),tot=R.map(r=>r.map(p=>p.text).join(" ")).join("\n");
+    const g=cantitati(tot);if(g) cant={tot:cant&&cant.tot||g.tot,portie:cant&&cant.portie||g.portie,ml:cant?cant.ml:g.ml};
     let l=lista(R);
     if(!l) l=compozitie(tot)||unic(R)||straina(R);
     const nou=valoriPoza(rez.texte,tot),cifre=["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>nou[k]!=null).length;
@@ -41,7 +43,7 @@ async function citesteProdus(poze,stare,etapa,intoarce){
     // poza doar cu tabelul: restul textului nu sunt ingrediente
     else if(!text&&i===poze.length-1&&["kj","gras","sat","gluc","zah","prot","sare"].filter(k=>v[k]!=null).length<4) text=curata(tot);
   }
-  return {text,v,den,col};
+  return {text,v,den,col,cant};
 }
 /* rezultatul pentru un produs găsit după codul de bare */
 function rezultatCod(p,profil,tip,valori){

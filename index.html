@@ -8,8 +8,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="extra.css">
 <style>
-:root{--bg:#f3f6f4;--card:#fff;--ink:#14231c;--mute:#566a60;--line:#d5ded9;--accent:#0f6b4f;--on:#fff;--ok:#1d7a45;--okbg:#e1f2e7;--warn:#8a5a00;--warnbg:#fbefd2;--bad:#b3261e;--badbg:#fbe3e1}
+:root{--x-linie:var(--line);--x-fond:var(--card);--x-camp:var(--bg);--x-mut:var(--mute);--x-accent:var(--accent);--x-pe:var(--on);--x-bun:var(--ok);--x-bunfond:var(--okbg);--x-rau:var(--bad);--bg:#f3f6f4;--card:#fff;--ink:#14231c;--mute:#566a60;--line:#d5ded9;--accent:#0f6b4f;--on:#fff;--ok:#1d7a45;--okbg:#e1f2e7;--warn:#8a5a00;--warnbg:#fbefd2;--bad:#b3261e;--badbg:#fbe3e1}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1612;--card:#17221d;--ink:#e7efea;--mute:#9db1a6;--line:#2c3b33;--accent:#4fc99c;--on:#06231a;--ok:#70d69a;--okbg:#173524;--warn:#f0c264;--warnbg:#3a2e12;--bad:#ff948c;--badbg:#421c1a}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
@@ -23,7 +24,6 @@ button,.pick{font:600 17px system-ui,sans-serif;min-height:48px;padding:10px 16p
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
 textarea{width:100%;min-height:130px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 summary{cursor:pointer;font-weight:600}
-.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-top:8px}.checks label{display:flex;gap:8px;align-items:center;min-height:40px}.checks input{width:20px;height:20px;flex:none}
 .verdict{border-left:8px solid var(--c);background:var(--cb)}.big{font-size:25px;font-weight:700;color:var(--c)}
 .sigur{--c:var(--ok);--cb:var(--okbg)}.atentie{--c:var(--warn);--cb:var(--warnbg)}.periculos{--c:var(--bad);--cb:var(--badbg)}.nestiut{--c:var(--mute);--cb:var(--card)}
 .ing{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:10px 12px}
@@ -65,20 +65,21 @@ dl{margin:8px 0 0}dt{font-size:14px;color:var(--mute);margin-top:8px}dd{margin:0
 <details id="nutri"><summary>Valorile citite din tabel (la 100 g)</summary><p class="mute">Se completează singure. Dacă o cifră diferă de ambalaj, corecteaz-o și apasă Analizează.</p><div class="valori"><label>Energie (kJ)<input id="v_kj" inputmode="decimal" autocomplete="off"></label><label>Grăsimi<input id="v_gras" inputmode="decimal" autocomplete="off"></label><label>din care saturate<input id="v_sat" inputmode="decimal" autocomplete="off"></label><label>Glucide<input id="v_gluc" inputmode="decimal" autocomplete="off"></label><label>Zaharuri<input id="v_zah" inputmode="decimal" autocomplete="off"></label><label>Fibre<input id="v_fibre" inputmode="decimal" autocomplete="off"></label><label>Proteine<input id="v_prot" inputmode="decimal" autocomplete="off"></label><label>Sare<input id="v_sare" inputmode="decimal" autocomplete="off"></label></div><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="v_bautura" style="width:20px;height:20px">Este băutură (la 100 ml)</label></details>
 <div class="row"><button class="primary" id="go">Analizează produsul</button><button id="clear">Golește</button></div>
 <input id="nume" aria-label="Numele produsului" placeholder="Numele produsului (opțional)" style="font:16px system-ui;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-<details><summary>Despre mine</summary><div class="checks" id="checks"></div></details>
+<details><summary>Familia mea: alergii și boli</summary><p class="mute" style="margin:8px 0">Bifează la fiecare ce trebuie să evite. La orice produs scanat îți spun pe nume pentru cine nu e bun. Rămâne doar în telefon.</p><div id="familie"></div></details>
 </section>
+<div id="comp" class="stack" hidden></div>
 <div id="result" class="stack" hidden></div>
 <section class="stack"><h2>Produsele tale</h2><p class="mute" id="histnote">Aici apar produsele scanate.</p><div id="history" class="stack"></div></section>
 <p class="mute">Verdictul vine dintr-o listă de ingrediente inclusă în aplicație și, la alimente, din valorile nutriționale dacă sunt completate. Citirea de pe poză poate greși. Nutri-Score e calculat de aplicație din ce citește, nu preluat de la producător; categoria și procentul de fructe sunt deduse din listă. Nu înlocuiește medicul; la alergii verifică mereu eticheta.</p>
-<p class="mute">Versiunea 37</p>
+<p class="mute">Versiunea 38</p>
 </main>
 <script src="pp/ort.wasm.min.js"></script>
 <script src="db.js"></script>
-<script src="db3.js"></script><script src="euri.js"></script><script src="dictionar.js"></script><script src="db2.js"></script>
+<script src="db3.js"></script><script src="euri.js"></script><script src="dictionar.js"></script><script src="db2.js"></script><script src="inci.js"></script>
 <script src="analiza.js"></script>
 <script src="nutriscore.js"></script>
 <script src="cod.js"></script>
 <script src="ocr.js"></script><script src="tabel.js"></script><script src="nume.js"></script>
-<script src="citire.js"></script><script src="app.js"></script>
+<script src="citire.js"></script><script src="extra.js"></script><script src="app.js"></script>
 </body>
 </html>

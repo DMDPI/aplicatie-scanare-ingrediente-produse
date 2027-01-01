@@ -10,9 +10,9 @@ ICO_CARTE='<path d="M5 3h14v18H7a2 2 0 0 1-2-2zM5 18.5A1.8 1.8 0 0 1 7 17h12"/><
 SAGEATA='<path d="M12 2v18M5 13.5l7 7 7-7" stroke-width="2.6"/>';
 const VALORI=["kj","gras","sat","gluc","zah","prot","sare"];
 
-let profil=load("profil",[]),produse=load("ce-contine",[]);   // "profil" e comun cu cealaltă variantă
+let familie=citesteFamilia(),profil=profilScor(familie),produse=load("ce-contine",[]);   // "profil" e comun cu cealaltă variantă
 let produs=null;      // {nume,nota,fel,text,v,r,poze}
-let sesiune=0;
+let sesiune=0,primul=null;   // primul = produsul pus deoparte ca să fie comparat cu următorul scanat
 
 /* ---------- coduri E ---------- */
 Object.assign(DIA,{grasi:"grași"});
@@ -31,6 +31,7 @@ const ALIMENTE=new Set(["otet","sfecla","sfecla rosie"]);
 /* un ingredient găsit de analiză poate aduna mai multe nume ("Acid citric, Citrat de sodiu"): fiecare devine un rând */
 function desfa(i,tip){
   return i.afisat.split(", ").map(n=>{
+    if(tip!=="aliment") return {cod:null,nume:n,o:i,singur:true};
     const m=n.match(/^(.*?)\s*\((E\d{3,4}[a-z]?)\)$/i);let cod=null,nume=n;
     if(m){cod=scrieCod(m[2]);nume=codBaza(cod)?numeCod(cod):m[1]}
     else if(tip==="aliment"&&i.cod){
@@ -40,7 +41,7 @@ function desfa(i,tip){
     }
     // "lecitină din soia" e și E322, și alergen
     if(!cod&&tip==="aliment"&&/^lecitin[ae]/.test(norm(n))) return {cod:"E322",nume,o:{...codBaza("E322"),tags:i.tags}};
-    return {cod,nume:tip==="aliment"?cuA(nume):nume,o:i};
+    return {cod,nume:cuA(nume),o:i};
   });
 }
 function imparte(r){
@@ -54,6 +55,10 @@ function imparte(r){
 const NIVEL=["fără risc cunoscut","cu moderație","de evitat"];
 const randE=x=>{const b=buton("e",()=>mergi("detalii",x),el("span","c f"+x.o.risc,x.cod),el("span","n",x.nume));b.setAttribute("aria-label",x.cod+", "+x.nume+", "+NIVEL[x.o.risc]);return b};
 const randAlt=x=>{const b=buton("alt",()=>mergi("detalii",x),el("span",null,x.nume),el("i","f"+x.o.risc));b.setAttribute("aria-label",x.nume+", "+NIVEL[x.o.risc]);return b};
+const randProdus=(x,f)=>{
+  const c=x.r.nota==null?"g":x.r.verdict==="periculos"?2:x.r.verdict==="atentie"?1:x.r.verdict==="sigur"?0:"g";
+  return buton("e",f,el("span","c f"+c,x.r.nota==null?"?":x.r.nota+"/100"),el("span","n",x.nume));
+};
 const randNec=n=>el("div","e",el("span","c fg","?"),el("span","n",frumos(n)));
 
 /* ---------- ecrane ---------- */
@@ -62,10 +67,12 @@ const ECRANE={
     p.append(el("p","acasa-t","AFLĂ REPEDE",el("b",null,"CE CONȚINE")),el("div","linie"),
       el("p","centru","Mâncare, dulciuri, băuturi, cosmetice sau detergenți."),
       el("p","centru","Fotografiază lista de ingrediente și vezi ce aditivi are produsul."),
-      buton("mare verde",()=>camera(false),"SCANNER",svg(ICO_SCAN)),
+      buton("mare verde",()=>{primul=null;camera(false)},"SCANNER",svg(ICO_SCAN)),
       el("p","centru","Caută un aditiv sau un ingredient și vezi ce riscuri are."),
       buton("mare rosu",()=>mergi("dictionar"),"DICȚIONAR",svg(ICO_CARTE)));
     if(produse.length) p.append(buton("link",()=>mergi("istoric"),"Produse scanate ("+produse.length+")"));
+    if(produse.length>1) p.append(buton("link",()=>mergi("alege",null),"Compară două produse"));
+    p.append(buton("link",()=>mergi("familie"),"Familia mea: alergii și boli"));
     return "- CE CONȚINE? -";
   },
   citire(p){
@@ -78,7 +85,8 @@ const ECRANE={
   rezultate(p){
     const r=produs.r,{e,alte,nec}=imparte(r);
     p.append(el("p","nume",produs.nume));if(produs.fel) p.append(el("p",null,produs.fel));
-    for(const t of r.pentruTine) p.append(el("p","cutie",t));
+    for(const x of pentruFamilie(r,familie)) p.append(el("p","cutie"+(x.interzis?"":" g"),x.text));
+    if(primul&&primul.at!==produs.at){const a=primul,b=produs;p.append(buton("but",()=>mergi("compara",[a,b]),"Compară cu „"+a.nume+"”"))}
     if(r.alergeni.length) p.append(el("p","cutie g","Alergeni: "+r.alergeni.join(", ")));
     if(r.urme.length) p.append(el("p","cutie g","Poate conține urme de: "+r.urme.join(", ")));
     if(!e.length&&!alte.length) p.append(el("p","cutie b",produs.doarTabel?"În poză se vede tabelul, dar nu și ingredientele. Adaugă o poză cu lista.":"Nu am recunoscut niciun ingredient. Fă o poză mai de aproape."));
@@ -90,6 +98,7 @@ const ECRANE={
       p.append(buton("but",()=>mergi("scor"),"Calculează scor produs"));
     }
     if(!produs.vechi) p.append(buton("but slab",()=>camera(true),"Adaugă o poză la acest produs"));
+    if(r.ing.length||produs.doarTabel) p.append(buton("but slab",()=>mergi("alege",produs),"Compară cu alt produs"));
     return "Rezultate scanare";
   },
   scor(p){
@@ -105,16 +114,33 @@ const ECRANE={
       const n=el("div","ns");for(const l of "ABCDE") n.append(el("span",l===r.ns.litera?"ales":"",l));
       n.setAttribute("role","img");n.setAttribute("aria-label","Nutri-Score "+r.ns.litera);p.append(el("p","centru","Nutri-Score, calculat din tabel:"),n);
     }else if(r.ns&&!produs.vechi) p.append(el("p","centru",r.ns.suspect?"Nutri-Score: cifrele citite din tabel se contrazic. Adaugă o poză mai clară cu tabelul.":"Pentru Nutri-Score, adaugă o poză cu tot tabelul nutrițional."),buton("but slab",()=>camera(true),"Adaugă poza cu tabelul"));
+    const por=cardPortie(produs);if(por) p.append(el("h2",null,"Cât iei dintr-o porție"),por);
     if(r.explicatie) p.append(el("h2",null,"De ce?"),el("p",null,r.explicatie));
     const rele=alte.filter(x=>x.o.risc);
     if(e.length||rele.length) p.append(el("p","centru","Apasă pe un ingredient pentru detalii"),...e.map(randE),...rele.map(randAlt));
+    p.append(buton("but slab",()=>mergi("alege",produs),"Compară cu alt produs"));
     return "Scor produs";
+  },
+  /* alegerea produselor de comparat; a = primul, dacă e deja ales */
+  alege(p,a){
+    p.append(el("p",null,a?"Cu ce produs compar „"+a.nume+"”?":"Alege primul produs."));
+    if(a) p.append(buton("but",()=>{primul=a;camera(false)},"Scanează alt produs"));
+    const l=produse.filter(x=>!a||x.at!==a.at);
+    if(a&&l.length) p.append(el("h2",null,"Sau alege unul deja scanat"));
+    for(const x of l) p.append(randProdus(x,()=>a?mergi("compara",[a,x]):mergi("alege",x)));
+    return "Compară produse";
+  },
+  compara(p,[a,b]){p.append(tabelComparat(a,b,familie));return "Comparație"},
+  familie(p){
+    p.append(el("p",null,"Bifează la fiecare ce trebuie să evite. La orice produs scanat îți spun pe nume pentru cine nu e bun. Rămâne doar în telefon."),
+      editorFamilie(f=>{familie=f;profil=profilScor(f);if(produs&&produs.text&&!produs.vechi) judeca()}));
+    return "Familia mea";
   },
   detalii(p,x){
     const o=x.o,f="banda f"+o.risc,cod=x.cod&&x.cod!=="E14xx"?x.cod:null;
     const banda=(t,...c)=>p.append(el("div",f,t),...c.map(y=>el("p",null,y)));
     p.append(el("div",f+" sus",x.cod||x.nume));
-    const nume=[...(cod&&UE[cod]?[UE[cod]]:[]),...(cod&&NUME_E[cod]?NUME_E[cod]:(TOATE.get(o.nume)||o.nume)).split("|").map(n=>cuA(frumos(n.replace(/ e\d{3}$/,""))))].filter((n,i,l)=>l.findIndex(m=>norm(m)===norm(n))===i).filter(n=>x.cod||norm(n)!==norm(x.nume));
+    const nume=x.singur?[]:[...(cod&&UE[cod]?[UE[cod]]:[]),...(cod&&NUME_E[cod]?NUME_E[cod]:(TOATE.get(o.nume)||o.nume)).split("|").map(n=>cuA(frumos(n.replace(/ e\d{3}$/,""))))].filter((n,i,l)=>l.findIndex(m=>norm(m)===norm(n))===i).filter(n=>x.cod||norm(n)!==norm(x.nume));
     if(x.cod&&!nume.some(n=>norm(n)===norm(x.nume))) nume.unshift(x.nume);
     if(nume.length){p.append(el("p",null,x.cod?"Denumiri:":"Alte denumiri:"),el("ul","den",...nume.slice(0,12).map(n=>el("li",null,n))))}
     if(o.rol) p.append(el("p",null,o.rol.replace(/\.?$/,".")));
@@ -140,7 +166,14 @@ const ECRANE={
       const q=canon(norm(c.value).trim()),e0=q.replace(/\s/g,"");cautat=c.value;
       const cod=/^e?\d/.test(e0)?(e0[0]==="e"?e0:"e"+e0):null;
       const E=ADITIVI.filter(x=>!q||(cod?x.cod.toLowerCase().startsWith(cod):x.cauta.some(n=>n.includes(q))));
-      const A=q&&!cod&&q.length>1?ALTELE.filter(x=>x.cauta.some(n=>n.includes(q))).sort((a,b)=>a.nume.length-b.nume.length).slice(0,60):[];
+      const k=cheieInci(c.value),A=q&&!cod&&q.length>1?ALTELE.filter(x=>x.cauta.some(n=>n.includes(q))).sort((a,b)=>a.nume.length-b.nume.length).slice(0,60):[];
+      // și numele oficiale de pe cosmetice, cele care încep cu ce scrii întâi
+      if(k.length>2&&!cod){
+        const are=new Set(A.map(x=>cheieInci(x.nume))),g=[];
+        for(const [s,n] of inci()) if(s.includes(k)&&!are.has(s)) g.push([s.startsWith(k)?0:1,n]);
+        g.sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length);
+        for(const [,n] of g.slice(0,40)) A.push({cod:null,nume:scrieInci(n),o:detaliiInci(n),singur:true});
+      }
       l.replaceChildren(...E.map(randE),...(A.length?[el("h2",null,"Alte ingrediente"),...A.map(randAlt)]:[]),...(E.length||A.length?[]:[el("p",null,"Nu am găsit. Încearcă un cuvânt mai scurt.")]));
     };
     c.value=cautat;c.oninput=umple;p.append(c,l);umple();return "Dicționar";
@@ -148,8 +181,7 @@ const ECRANE={
   istoric(p){
     if(!produse.length) p.append(el("p",null,"Aici apar produsele scanate."));
     for(const x of produse){
-      const f=x.r.nota==null?"g":x.r.verdict==="periculos"?2:x.r.verdict==="atentie"?1:x.r.verdict==="sigur"?0:"g";
-      p.append(buton("e",()=>{produs={...x,vechi:true};mergi("rezultate")},el("span","c f"+f,x.r.nota==null?"?":x.r.nota+"/100"),el("span","n",x.nume)));
+      p.append(randProdus(x,()=>{produs={...x,vechi:true};mergi("rezultate")}));
     }
     if(produse.length){const s=buton("link",()=>{if(s.textContent==="Șterge tot"){s.textContent="Apasă din nou ca să ștergi tot";return}produse=[];store("ce-contine",produse);arata()},"Șterge tot");p.append(s)}
     return "Produse scanate";
@@ -157,14 +189,8 @@ const ECRANE={
   info(p){
     p.append(el("h2",null,"Ce înseamnă culorile"),
       ...[["2","Roșu","de evitat"],["1","Galben","cu moderație"],["0","Verde","fără risc cunoscut la cantități obișnuite"],["g","Gri","nerecunoscut, nu l-am judecat"]].map(([c,a,b])=>el("div","e",el("span","c f"+c,a),el("span","n",b))),
-      el("h2",null,"Alergii și boli: te avertizez dacă produsul nu e pentru tine"));
-    const d=el("div","bife");
-    for(const [k,v] of [...Object.entries(CONDITII).map(([k,v])=>[k,v[0]]),...Object.entries(ALERGENI).map(([k,v])=>[k,"Alergie: "+v])]){
-      const c=el("input");c.type="checkbox";c.checked=profil.includes(k);
-      c.onchange=()=>{profil=c.checked?[...profil,k]:profil.filter(x=>x!==k);store("profil",profil);if(produs&&produs.text&&!produs.vechi) judeca()};
-      d.append(el("label",null,c,v));
-    }
-    p.append(d,el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Versiunea 37"));
+      buton("but slab",()=>mergi("familie"),"Familia mea: alergii și boli"));
+    p.append(el("p","nota","Citirea de pe poză poate greși. La alergii verifică mereu eticheta. Scorul este al acestei aplicații, nu unul oficial. Pozele rămân în telefon; dacă ai internet și se vede codul de bare, doar numărul lui este căutat în Open Food Facts, ca să aflu numele."),el("p","nota","Lista de aditivi: Regulamentul UE 1333/2008, varianta din "+UE_DATA+". Ingrediente cosmetice: glosarul UE (Decizia 2025/1175) și Regulamentul 1223/2009, varianta din "+COS_DATA+". Versiunea 38"));
     return "Informații";
   }
 };
@@ -177,7 +203,9 @@ const ADITIVI=[],ALTELE=[],TOATE=new Map();
     const l=tip==="aliment"?r[0].split(" ").filter(Boolean):[],toate=r[1],o={nume:toate.split("|")[0],risc:r[2],rol:r[3],efecte:r[4],boli:r[5],dovezi:r[6],tags:(r[7]||"").split(" ").filter(Boolean)};
     if(!TOATE.has(o.nume)) TOATE.set(o.nume,toate);
     for(const c of l) if(!coduri.has(c)){const n=NUME_E[c]||toate;coduri.set(c,{cod:c,nume:numeCod(c),o,cauta:(n+"|"+(UE[c]||"")).split("|").map(x=>canon(norm(x))).filter(Boolean)})}
-    if(!l.length&&!nume.has(norm(o.nume))){nume.add(norm(o.nume));ALTELE.push({cod:null,nume:frumos(o.nume),o,cauta:toate.split("|").map(x=>canon(norm(x)))})}
+    // la cosmetice și detergenți un rând adună substanțe diferite: fiecare nume apare separat
+    if(!l.length&&tip!=="aliment"){for(const n of toate.split("|")) if(!nume.has(norm(n))){nume.add(norm(n));const s=inci().get(cheieInci(norm(n)));ALTELE.push({cod:null,nume:s?scrieInci(s):frumos(n),o,cauta:[canon(norm(n))],singur:true})}}
+    else if(!l.length&&!nume.has(norm(o.nume))){nume.add(norm(o.nume));ALTELE.push({cod:null,nume:frumos(o.nume),o,cauta:toate.split("|").map(x=>canon(norm(x)))})}
   }
   ADITIVI.push(...[...coduri.values()].sort((a,b)=>parseInt(a.cod.slice(1))-parseInt(b.cod.slice(1))||a.cod.localeCompare(b.cod)));
 }
@@ -252,24 +280,24 @@ function judeca(){
   pastreaza();
 }
 function pastreaza(){
-  const p=produs;produse=[{at:p.at,nume:p.nume,fel:p.fel,r:p.r},...produse.filter(x=>x.at!==p.at)].slice(0,60);store("ce-contine",produse);
+  const p=produs;produse=[{at:p.at,nume:p.nume,fel:p.fel,r:p.r,v:p.v,cant:p.cant},...produse.filter(x=>x.at!==p.at)].slice(0,60);store("ce-contine",produse);
 }
 async function citeste(poze){
   const inca=adauga&&produs,vechi=inca?produs:null,eu=++sesiune;
   opreste();
   // camera a pus un pas în istoric; ecranul de citire îi ia locul. O poză în plus înlocuiește rezultatele de dinainte
-  if(inca) while(stiva.length>1&&["rezultate","scor","detalii","eroare"].includes(stiva[stiva.length-1].nume)) stiva.pop();
+  if(inca) while(stiva.length>1&&["rezultate","scor","detalii","eroare","alege","compara"].includes(stiva[stiva.length-1].nume)) stiva.pop();
   else stiva.length=1;
   stiva.push({nume:"citire"});history.replaceState({n:stiva.length},"");arata("inainte");
   const scrie=t=>{const s=$("etapa");if(s) s.textContent=t+"…"};
   try{
-    const c=await citesteProdus(poze,{adauga:!!inca,text:vechi?vechi.text:"",v:vechi?vechi.v:{},den:vechi&&vechi.numeGasit?{nume:vechi.numeGasit,nota:vechi.nota}:null,tip:""},
+    const c=await citesteProdus(poze,{adauga:!!inca,cant:vechi?vechi.cant:null,text:vechi?vechi.text:"",v:vechi?vechi.v:{},den:vechi&&vechi.numeGasit?{nume:vechi.numeGasit,nota:vechi.nota}:null,tip:""},
       t=>{if(eu!==sesiune) throw new Error("oprit");scrie(t)},()=>{});
     if(eu!==sesiune) return;
     const cifre=VALORI.some(k=>c.v[k]!=null);
     const gol=!cifre&&!inca&&!(c.text&&analizeaza(c.text,[],"").ing.length);
     if(gol||!c.text&&!cifre){schimba("eroare","Apropie telefonul până eticheta umple ecranul, ține-l drept și ferește-te de reflexii.");return}
-    produs={at:vechi?vechi.at:Date.now(),text:c.text,v:c.v,doarTabel:!c.text,numeGasit:c.den?c.den.nume:"",nota:c.den?c.den.nota:0,fel:vechi?vechi.fel:""};
+    produs={at:vechi?vechi.at:Date.now(),text:c.text,v:c.v,cant:c.cant,doarTabel:!c.text,numeGasit:c.den?c.den.nume:"",nota:c.den?c.den.nota:0,fel:vechi?vechi.fel:""};
     judeca();schimba("rezultate");numeDinCod(poze,eu);
   }catch(e){
     if(eu===sesiune){console.error(e);schimba("eroare","Ceva nu a mers la citire. Încearcă din nou.")}

@@ -41,3 +41,5 @@ Adresa: https://dmdpi.github.io/aplicatie-scanare-ingrediente-produse/ce-contine
 - `citire.js` – citirea pozelor, comună celor două variante
 - `aditivi.js` – numele exact al fiecărui cod E și doza zilnică acceptabilă
 - `euri.js` – toate codurile E: lista oficială UE (Regulamentul 1333/2008) și cele retrase sau folosite în alte țări. Se reface cu `python3 unelte/euri.py AAAALLZZ`, unde data e cea a ultimei variante consolidate; codurile din afara listei se scriu în `unelte/euri_in_plus.txt`
+- `inci.js` – glosarul UE de ingrediente cosmetice (Decizia 2025/1175) și listele de interzise, restricționate, coloranți, conservanți și filtre UV din Regulamentul 1223/2009. Se reface cu `python3 unelte/inci.py AAAALLZZ`; numele românești ale plantelor sunt în `unelte/plante_ro.txt`, iar regulile „ce este” în `unelte/inci_final.js`
+- `extra.js`, `extra.css` – familia, cantitatea pe porție și compararea a două produse, comune celor două variante
